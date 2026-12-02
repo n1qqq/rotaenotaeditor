@@ -1,0 +1,155 @@
+# RotaenotaEditor
+
+面向 [Rotaenota](https://github.com/n1qqq/Rotaenota) 的独立可视化制谱器项目：让谱面作者随音乐摆放、调整音符，反复定位并预览它们接近圆形判定圈的效果。
+
+**当前处于需求与设计准备阶段。** 仓库已包含三份交接文档、面板和音符贴图，尚无编辑器代码、可运行程序或构建配置。下文描述已确认目标与兼容约定；技术栈、运行平台和具体交互仍待确定。
+
+## 要做什么
+
+核心是一个可以反复修改、反复预览的制作页面。作者用拍数安排音符时机，用角度安排音符位置，通过音频与画面检查编排效果。
+
+- **可视化编辑**：摆放和调整音符，配合音乐查看最新谱面。
+- **自由定位**：向前或向后滚动、跳转，再次播放同一段时，音符仍能正常出现。
+- **自动演示**：所有演示音符直接按 Perfect+ 处理，无需作者实际点击、滑动或转动设备。
+- **制作页不计分**：编辑和重复播放不受历史分数、已判定记录限制。自动 Perfect+ 只影响演示，不修改谱面数据或游戏判定规则。
+
+可选扩展是独立的计分播放页面，用自动 Perfect+ 展示完整谱面和分数变化。它不应成为制谱的前置条件；其中的跳转、循环、起播位置和暂停策略尚待确定。沿用游戏计分时，Slide 权重为 1，其余四类音符为 4，非空谱面完整自动播放应得到 **1,010,000** 分。
+
+## 从这里了解项目
+
+以 [Chart-maker 交接说明](docs/archive/chart-maker-handoff.md) 为需求蓝本，建议按以下顺序阅读：
+
+| 文档 | 主要内容 | 在本项目中的作用 |
+| --- | --- | --- |
+| [chart-maker-handoff.md](docs/archive/chart-maker-handoff.md) | 产品目标、行为边界、曲包格式、实现注意事项和待定问题 | 制谱器已确认需求的主要依据 |
+| [gameplay-rules.md](docs/archive/gameplay-rules.md) | 五种音符、判定、投影、绘制层级与计分 | 理解目标游戏的玩法，参照预览效果和可选计分规则 |
+| [playback-clock.md](docs/archive/playback-clock.md) | 拍数与秒数、分段 BPM、offset、音频同步及暂停回滚 | 保持时间语义一致，区分游戏运行策略与编辑需求 |
+
+后两份文档描述的是现有 **Rotaenota 游戏**。其中的 `src/...`、`res://...`、场景节点和测试命令属于游戏仓库。涉及制谱器行为时，以 handoff 为准：游戏的重新校准、两秒回滚、已判定音符排除等策略，不能直接套进需要任意前后定位的制作页。
+
+## 音符、时间与预览
+
+Rotaenota 是使用 Godot 4.4.1 Standard / GDScript 开发的音游原型，通过设备旋转和触摸输入探索 Rotaeno 的核心游玩逻辑。其音符使用二维绘制呈现接近判定圈的伪 3D 效果。本项目独立于游戏工程，技术栈可以另行选择。
+
+### 五种音符
+
+| 类型 | 编排数据 | 对应玩法 |
+| --- | --- | --- |
+| Tap | 拍数、角度 | 在目标位置点击 |
+| Slide / Drag | 拍数、角度、大小样式 | 目标位置存在触点即可 |
+| Flick | 拍数、角度 | 触点滑动，或触点与设备旋转产生相对滑动 |
+| Catch | 拍数、角度 | 设备左侧或右侧对准目标角 |
+| Rotate | 拍数、顺／逆时针方向 | 按指定方向旋转设备，无单独的空间角度参数 |
+
+Slide / Drag 在当前游戏中是**离散音符**，不是连续长按轨迹。Line 仍是未实现的装饰概念，不属于可计分的第六类音符。制作页对这五类音符均自动演示 Perfect+。
+
+### 时间和角度
+
+音符拍数表示到达判定圈的时刻，提前出现的时刻由显示设置和 BPM 决定。第 0 拍对应谱面 0 秒；变速谱必须逐段累加时间，不能用单一 BPM 换算整首歌曲。初始 BPM 缺省为 120，同拍重复声明取最后一次。
+
+谱面角度使用度数：0° 向右、90° 向上、逆时针为正。预览应区分音符世界角与视图朝向，旋转预览视图不应改变音符数据：
+
+```text
+音符屏幕角 = 谱面角 − 预览设备角
+屏幕方向 = (cos(屏幕角), -sin(屏幕角))  // 屏幕 Y 轴向下
+```
+
+offset 表示音频延迟，单位为毫秒：
+
+```text
+音频源位置（秒）= 谱面秒数 − offset / 1000
+```
+
+`+100 ms` 表示音乐比谱面晚 100 ms；负源位置表示静默，不向播放器传入负 seek。当前游戏将 offset 保存在用户设置中，曲包配置和音符文本都没有该字段；编辑器如何保存创作时的 offset 仍待设计。
+
+### 预览需要保持的行为
+
+游戏的提前出现拍数为 `Note Distance × 4 / Note Speed`，经分段 BPM 换算，并保证至少提前 160 ms 显示。音符接近时改变径向位置、大小和径向拉伸；越晚判定的音符在越低层，同一判定时刻从上到下为 Catch、Tap、Flick、Slide、Rotate，Line 层预留在最下方。详细公式见 [游玩规则的显示部分](docs/archive/gameplay-rules.md#显示)。
+
+制作页需要按最新谱面和目标时间重建预览。播放状态应与谱面文档分离，自动判定不能删除音符或永久标记为“已完成”；修改 BPM 或音符后，时间换算与画面也应同步更新。固定预览朝向还是允许手动模拟旋转，尚未确定。
+
+## 与游戏对接的格式
+
+兼容参考基线为 **2026-12-02 的 Rotaenota 提交 [`53d4834`](https://github.com/n1qqq/Rotaenota/tree/53d4834926bec286373e4f2e4525db20d998695a)**。以下展示游戏现有的曲包与谱面格式；编辑器自身的工程格式、导入导出范围和资源管理方式仍待确定。
+
+```text
+my_song/
+├── config.json
+├── crt.txt
+├── song.mp3
+└── jacket.png
+```
+
+`config.json` 指定文件名，资源路径相对于曲包目录：
+
+```json
+{
+  "title": "My Song",
+  "author": "Chart Author",
+  "difficulty": "5",
+  "jacket": "jacket.png",
+  "chart": "crt.txt",
+  "song": "song.mp3",
+  "preview": ""
+}
+```
+
+游戏可读取 MP3、Ogg Vorbis 和 WAV，`preview` 字段目前未使用。这不代表编辑器已实现相同的音频支持。
+
+`crt.txt` 用文本记录 BPM 与音符，以下写法均由基线解析器支持：
+
+```text
+m | bpm : 120 | 0          # 第 0 拍开始使用 120 BPM
+m | bpm : 180 | 8          # 第 8 拍开始改为 180 BPM
+
+n | tap : 0 | 1            # 第 1 拍，0°，Tap
+n | slide | big : 180 | 2  # 第 2 拍，180°，大 Slide
+n | flick : 90 | 3         # 第 3 拍，90°，Flick
+n | catch : -10 | 4        # 第 4 拍，-10°，Catch
+n | rotate | ccw : 5       # 第 5 拍，逆时针 Rotate
+```
+
+前四类音符的参数顺序为**角度、拍数**；Rotate 只有拍数，`cw` / `ccw` 指定顺／逆时针。同拍允许多个音符，也允许小数拍数。更多别名、注释和解析边界见 [handoff 的格式说明](docs/archive/chart-maker-handoff.md#6-现有游戏的谱面与曲包格式)。
+
+## 两个参考项目
+
+### Rotaenota：游戏语义与兼容基线
+
+[n1qqq/Rotaenota](https://github.com/n1qqq/Rotaenota) 提供本项目需要对接的音符、角度、时间和曲包语义。该基线已有音频播放、变速映射、五类判定、计分及暂停回滚，仍未完成手机实测，Clear Rate 与 Line 装饰也尚未完成。
+
+可从基线的 [谱面解析器](https://github.com/n1qqq/Rotaenota/blob/53d4834926bec286373e4f2e4525db20d998695a/src/chart_parser.gd)、[BPM 映射](https://github.com/n1qqq/Rotaenota/blob/53d4834926bec286373e4f2e4525db20d998695a/src/bpm_map.gd) 和 [音符投影](https://github.com/n1qqq/Rotaenota/blob/53d4834926bec286373e4f2e4525db20d998695a/src/note_projection.gd) 理解兼容行为。其游戏专用的输入判定与播放历史处理，需要按制作页目标重新设计。
+
+### bangbangboom-editor：编辑工作流参考
+
+[K024/bangbangboom-editor 的 master 分支](https://github.com/K024/bangbangboom-editor/tree/master) 是面向 BanG Dream 谱面的网页编辑器，仓库提供 [网页入口](https://bbb-editor.pages.dev/)。它使用 React、TypeScript、MobX，并通过 `bangbangboom-game` 接入独立游戏页面；依赖见 [package.json](https://github.com/K024/bangbangboom-editor/blob/bf08bee941bc891877947c4f6001c10e22c84246/package.json)。仓库已于 2023-01-26 归档。
+
+查阅其源码后，值得在本项目设计中参考的部分包括：
+
+| 参考点 | 源码入口 | 可借鉴的思路 |
+| --- | --- | --- |
+| 页面组织与播放定位 | [MappingPage](https://github.com/K024/bangbangboom-editor/tree/bf08bee941bc891877947c4f6001c10e22c84246/src/MappingPage) | 分开组织曲目信息、定时、制谱与设置，并提供共用的播放进度控制 |
+| 编辑操作 | [制谱工具](https://github.com/K024/bangbangboom-editor/blob/bf08bee941bc891877947c4f6001c10e22c84246/src/MappingPage/Pages/MappingPage/Tools.tsx) | 音符工具切换、节拍网格细分、缩放和播放跟随 |
+| 文档与编辑历史 | [MappingScope](https://github.com/K024/bangbangboom-editor/tree/bf08bee941bc891877947c4f6001c10e22c84246/src/MappingScope) | 用对象 ID 管理谱面，把编辑操作、撤销／重做和保存逻辑分开 |
+| 格式转换与演示 | [MapFormats](https://github.com/K024/bangbangboom-editor/tree/bf08bee941bc891877947c4f6001c10e22c84246/src/MapFormats)、[GamePage](https://github.com/K024/bangbangboom-editor/tree/bf08bee941bc891877947c4f6001c10e22c84246/src/GamePage) | 区分编辑数据、交换格式与游戏播放数据 |
+
+该编辑器使用七轨位置、时间点和连续 Slide 结构；Rotaenota 使用角度、拍数和离散 Slide，不能直接套用其谱面模型。这些参考也不等于本项目已选用它的技术栈、页面布局或功能清单。
+
+## 仓库内容与后续工作
+
+```text
+.
+├── README.md
+├── docs/
+│   └── archive/              # 初始交接文档
+│       ├── chart-maker-handoff.md
+│       ├── gameplay-rules.md
+│       └── playback-clock.md
+└── res/
+    ├── Panel.png
+    ├── Panel_bg.png
+    └── notes/                # 七张贴图，覆盖五类音符及其样式／方向
+```
+
+开始实现前还需确定技术栈与平台、时间轴和圆形预览的布局、选取与拖动等编辑交互、工程保存及导入导出方案。波形、节拍吸附、模拟旋转和可选计分播放页的具体安排也保留讨论空间。
+
+首个可用版本应以 handoff 中的基本检查为准：能随音乐预览最新谱面；后退再播不会丢失已演示音符；修改 BPM 和音符后预览保持一致；与游戏交换数据时保持时间和角度含义；制作页始终不累计分数。
