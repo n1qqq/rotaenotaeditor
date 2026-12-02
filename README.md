@@ -25,7 +25,7 @@
 | [gameplay-rules.md](docs/archive/gameplay-rules.md) | 五种音符、判定、投影、绘制层级与计分 | 理解目标游戏的玩法，参照预览效果和可选计分规则 |
 | [playback-clock.md](docs/archive/playback-clock.md) | 拍数与秒数、分段 BPM、offset、音频同步及暂停回滚 | 保持时间语义一致，区分游戏运行策略与编辑需求 |
 
-后两份文档描述的是现有 **Rotaenota 游戏**。其中的 `src/...`、`res://...`、场景节点和测试命令属于游戏仓库。涉及制谱器行为时，以 handoff 为准：游戏的重新校准、两秒回滚、已判定音符排除等策略，不能直接套进需要任意前后定位的制作页。
+这三份文档保留初始交接时的内容。后两份描述的是现有 **Rotaenota 游戏**，其中的 `src/...`、`res://...`、场景节点和测试命令属于游戏仓库。涉及制谱器行为时，以 handoff 为准：游戏的重新校准、两秒回滚、已判定音符排除等策略，不能直接套进需要任意前后定位的制作页。谱面格式的后续补充集中记录在下方的 [谱面格式](#谱面格式)，作为导入、编辑和导出时的兼容依据。
 
 ## 音符、时间与预览
 
@@ -70,7 +70,9 @@ offset 表示音频延迟，单位为毫秒：
 
 ## 与游戏对接的格式
 
-兼容参考基线为 **2026-12-02 的 Rotaenota 提交 [`53d4834`](https://github.com/n1qqq/Rotaenota/tree/53d4834926bec286373e4f2e4525db20d998695a)**。以下展示游戏现有的曲包与谱面格式；编辑器自身的工程格式、导入导出范围和资源管理方式仍待确定。
+初始交接的游戏实现基线为 **2026-12-02 的 Rotaenota 提交 [`53d4834`](https://github.com/n1qqq/Rotaenota/tree/53d4834926bec286373e4f2e4525db20d998695a)**；谱面格式说明已同步至后续提交 [`7907558`](https://github.com/n1qqq/Rotaenota/blob/7907558f100887beadf6bea9a6c3e5890f6aafbe/README.md#谱面格式)，两者之间仅更新 README，游戏源码未变。以下展示游戏现有的曲包与谱面格式；编辑器自身的工程格式、导入导出范围和资源管理方式仍待确定。
+
+### 曲包
 
 ```text
 my_song/
@@ -96,7 +98,11 @@ my_song/
 
 游戏可读取 MP3、Ogg Vorbis 和 WAV，`preview` 字段目前未使用。这不代表编辑器已实现相同的音频支持。
 
-`crt.txt` 用文本记录 BPM 与音符，以下写法均由基线解析器支持：
+### 谱面格式
+
+以下内容整理自 [Rotaenota README 的「谱面格式」](https://github.com/n1qqq/Rotaenota/blob/7907558f100887beadf6bea9a6c3e5890f6aafbe/README.md#谱面格式)，保留其命令、别名、参数顺序与解析约定。
+
+`crt.txt` 用文本记录 BPM 与音符，语法是 `命令 | 子命令 : 参数 | 参数`。空行和空白可省略，支持 `//`、`#` 行注释和行尾注释。解析器先寻找 `//`，未找到才寻找 `#`，因此同一行不要混用两种注释标记。
 
 ```text
 m | bpm : 120 | 0          # 第 0 拍开始使用 120 BPM
@@ -107,9 +113,29 @@ n | slide | big : 180 | 2  # 第 2 拍，180°，大 Slide
 n | flick : 90 | 3         # 第 3 拍，90°，Flick
 n | catch : -10 | 4        # 第 4 拍，-10°，Catch
 n | rotate | ccw : 5       # 第 5 拍，逆时针 Rotate
+
+n | s | b : 180 | 2        // 第 2 拍，180°，大 Slide，使用缩写
+n | catch : 210 | 17.875   // 第 17.875 拍，210°，Catch
+n | r | ccw : 2.5          # 第 2.5 拍，逆时针 Rotate，使用缩写
 ```
 
-前四类音符的参数顺序为**角度、拍数**；Rotate 只有拍数，`cw` / `ccw` 指定顺／逆时针。同拍允许多个音符，也允许小数拍数。更多别名、注释和解析边界见 [handoff 的格式说明](docs/archive/chart-maker-handoff.md#6-现有游戏的谱面与曲包格式)。
+| 名称 | 命令 | 参数与含义 |
+| --- | --- | --- |
+| BPM | `m / meta` + `b / bpm` | BPM值 \| 起始拍 |
+| Line | `m / meta` + `l / line` | 线条元数据，行为未实现 |
+| Tap | `n / note` + `t / tap` | 角度（度） \| 拍数 |
+| Slide / Drag | `n / note` + `s / slide / d / drag` | 角度 \| 拍数；小音符子类型 `s/small/l/little`，大音符 `b/big/L/Large` |
+| Flick | `n / note` + `f / flick` | 角度 \| 拍数 |
+| Catch | `n / note` + `c / catch` | 角度 \| 拍数 |
+| Rotate | `n / note` + `r / rotate` | 拍数；顺时针子类型 `c/cw/clockwise/r/red`，逆时针 `cc/ccw/counterclockwise/b/blue` |
+
+表中的 `/` 表示可选别名，`+` 表示命令与子命令的组合，实际文本用 `|` 分隔。别名区分大小写，例如 Slide 的 `l` 表示小音符，`L` 表示大音符。前四类音符的参数顺序为**角度、拍数**；Rotate 只有拍数。同拍允许多个音符，也允许小数拍数，导入时不能按时间戳合并音符。
+
+参数含义来自游戏示例谱面约定。目前解析器仅拆分字段并将可解析的数值转为 int / float，不验证音符参数数量，也不将别名统一为同一种 `type`。Rotate 附加 `direction`，Slide 附加 `style`。`line` 元数据实际进入 `metadata`，返回的 `lines` 数组仍为空。
+
+示例中 210° 对应左下方，沿用数学角度约定：0° 向右，90° 向上。绘制到 Y 轴向下的二维画布时需要反转 Y 方向。游戏的 `bpm_map.gd` 按 BPM 区段累加时间，支持乱序声明；同拍的 BPM 以最后声明为准，缺省为 120 BPM。第 0 拍对应谱面 0 秒，负时间按初始 BPM 外推。游戏加载时验证 BPM 与音符拍数，并按出现时间排序。
+
+制谱器对接时应区分解析器当前接受的写法与完整的数据校验：BPM 必须为有限正数，BPM 变化拍必须为有限非负数；导出宜统一采用明确的类型、样式和方向写法。未知命令、未实现的 Line 或非法参数应有明确的保留或报错策略，避免导入后保存时无声丢失信息。更多边界见 [handoff 的格式说明](docs/archive/chart-maker-handoff.md#6-现有游戏的谱面与曲包格式)。
 
 ## 两个参考项目
 
@@ -121,7 +147,16 @@ n | rotate | ccw : 5       # 第 5 拍，逆时针 Rotate
 
 ### bangbangboom-editor：编辑工作流参考
 
-[K024/bangbangboom-editor 的 master 分支](https://github.com/K024/bangbangboom-editor/tree/master) 是面向 BanG Dream 谱面的网页编辑器，仓库提供 [网页入口](https://bbb-editor.pages.dev/)。它使用 React、TypeScript、MobX，并通过 `bangbangboom-game` 接入独立游戏页面；依赖见 [package.json](https://github.com/K024/bangbangboom-editor/blob/bf08bee941bc891877947c4f6001c10e22c84246/package.json)。仓库已于 2023-01-26 归档。
+[K024/bangbangboom-editor 的 master 分支](https://github.com/K024/bangbangboom-editor/tree/master) 是面向 BanG Dream 谱面的网页编辑器，可通过 [ebbb.ayachan.fun 镜像站](https://ebbb.ayachan.fun/) 查看功能与交互；仓库原有的 [网页入口](https://bbb-editor.pages.dev/) 保留作参考。它使用 React、TypeScript、MobX，并通过 `bangbangboom-game` 接入独立游戏页面；依赖见 [package.json](https://github.com/K024/bangbangboom-editor/blob/bf08bee941bc891877947c4f6001c10e22c84246/package.json)。仓库已于 2023-01-26 归档。
+
+镜像站提供以下可查看的页面与控制项，适合用来理解一次制谱操作如何从资源准备走到定时和音符编辑：
+
+- [通用（Meta）](https://ebbb.ayachan.fun/#meta)：谱面名称、音乐与背景载入、bangbangboom v1 导入、Bestdori 导出，以及编辑器格式的下载和导入。
+- [定时（Timing）](https://ebbb.ayachan.fun/#timing)：时间点列表、起始时间、BPM、拍号编辑、测拍提示、节拍器开关，以及将时间点设为当前播放位置。
+- [制谱（Mapping）](https://ebbb.ayachan.fun/#mapping)：音符工具、删除、节拍网格细分、缩放、播放跟随与镜像视图。
+- [设置（Settings）](https://ebbb.ayachan.fun/#settings)：音量、自动保存间隔、变速时保持音高、调整时间点时的音符保留策略、重叠音符提示，以及游戏显示与判定设置。
+
+页面底部共用播放进度和 25%／50%／75%／100% 播放倍率控制。以上为镜像站界面中核对的功能入口；镜像部署与上游源码可能存在差异，不据此承诺本项目支持相同格式或设置。
 
 查阅其源码后，值得在本项目设计中参考的部分包括：
 
