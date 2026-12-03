@@ -1,0 +1,157 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { noteAsset } from '../core/assets';
+import type { Note } from '../core/chart';
+import type { Editor } from '../core/editor';
+import type { Translate } from '../i18n';
+export function Dialog({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <div className="dialog-title">
+        <h2>{title}</h2>
+        <button onClick={close} aria-label={title}>
+          ×
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+export function NoteDialog({
+  editor,
+  ids,
+  mode,
+  t,
+  close,
+}: {
+  editor: Editor;
+  ids: string[];
+  mode: 'edit' | 'delete';
+  t: Translate;
+  close: () => void;
+}) {
+  const [rows, setRows] = useState(() =>
+      structuredClone(
+        editor.chart.notes.filter((n) => ids.includes(n.id)).sort((a, b) => a.order - b.order),
+      ),
+    ),
+    [checked, setChecked] = useState(ids),
+    [error, setError] = useState(false);
+  function update(id: string, values: Partial<Note>) {
+    setRows(rows.map((n) => (n.id === id ? ({ ...n, ...values } as Note) : n)));
+  }
+  function apply() {
+    if (rows.some((n) => n.kind !== 'rotate' && !Number.isFinite(n.angle))) {
+      setError(true);
+      return;
+    }
+    if (mode === 'delete') editor.delete(checked);
+    else
+      editor.commit({
+        ...editor.chart,
+        notes: editor.chart.notes.map((n) => rows.find((row) => row.id === n.id) ?? n),
+      });
+    close();
+  }
+  return (
+    <Dialog title={t(mode === 'edit' ? 'properties' : 'deletePicker')} close={close}>
+      <p className="muted">{t(mode === 'edit' ? 'selectionHint' : 'deleteHint')}</p>
+      <div className="note-rows">
+        {rows.map((n) => (
+          <div className="note-row" key={n.id}>
+            {mode === 'delete' && (
+              <input
+                type="checkbox"
+                aria-label={`${t('delete')} ${t(n.kind)} ${n.beat}`}
+                checked={checked.includes(n.id)}
+                onChange={(e) =>
+                  setChecked(
+                    e.target.checked ? [...checked, n.id] : checked.filter((id) => id !== n.id),
+                  )
+                }
+              />
+            )}
+            <img
+              className="note-icon"
+              src={noteAsset(n)}
+              alt={t(n.kind)}
+              style={{ transform: `rotate(${n.kind === 'rotate' ? 90 : -n.angle}deg)` }}
+            />
+            <div className="note-identity">
+              <strong>{t(n.kind)}</strong>
+              <small>
+                {t('beat')} {n.beat}
+              </small>
+            </div>
+            {n.kind !== 'rotate' && (
+              <label>
+                {t('angle')}
+                <input
+                  type="number"
+                  aria-label={`${t('angle')} ${n.id}`}
+                  value={Number.isFinite(n.angle) ? n.angle : ''}
+                  disabled={mode === 'delete'}
+                  onChange={(e) =>
+                    update(n.id, { angle: e.target.value === '' ? NaN : Number(e.target.value) })
+                  }
+                />
+              </label>
+            )}
+            {n.kind === 'slide' && (
+              <label>
+                {t('subtype')}
+                <select
+                  value={n.size}
+                  disabled={mode === 'delete'}
+                  onChange={(e) => update(n.id, { size: e.target.value as 'small' | 'large' })}
+                >
+                  <option value="small">{t('small')}</option>
+                  <option value="large">{t('large')}</option>
+                </select>
+              </label>
+            )}
+            {n.kind === 'rotate' && (
+              <label>
+                {t('subtype')}
+                <select
+                  value={n.direction}
+                  disabled={mode === 'delete'}
+                  onChange={(e) => update(n.id, { direction: e.target.value as 'cw' | 'ccw' })}
+                >
+                  <option value="cw">{t('cw')}</option>
+                  <option value="ccw">{t('ccw')}</option>
+                </select>
+              </label>
+            )}
+          </div>
+        ))}
+      </div>
+      {error && <p role="alert">{t('invalid')}</p>}
+      <div className="dialog-actions">
+        <button onClick={close}>{t('cancel')}</button>
+        <button className={mode === 'delete' ? 'danger' : 'primary'} onClick={apply}>
+          {t(mode === 'delete' ? 'delete' : 'save')}
+        </button>
+      </div>
+    </Dialog>
+  );
+}

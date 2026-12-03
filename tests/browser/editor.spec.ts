@@ -1,0 +1,346 @@
+import { test, expect, type Page } from '@playwright/test';
+import { Buffer } from 'node:buffer';
+import { readFile } from 'node:fs/promises';
+async function setup(page: Page, notes: unknown[] = []) {
+  await page.addInitScript((notes) => {
+    if (!localStorage.getItem('rotaenota.project'))
+      localStorage.setItem(
+        'rotaenota.project',
+        JSON.stringify({
+          version: 1,
+          chart: {
+            title: 'Browser test',
+            author: '',
+            difficulty: '',
+            tempos: [{ beat: '0', bpm: 120 }],
+            notes,
+            preserved: [],
+          },
+        }),
+      );
+    localStorage.setItem(
+      'rotaenota.preferences',
+      JSON.stringify({ language: 'en', autoReveal: true }),
+    );
+  }, notes);
+  await page.goto('/#mapping');
+  await expect(page.getByTestId('timeline')).toBeVisible();
+}
+async function position(page: Page, lane: number, beat: number) {
+  const r = (await page.getByTestId('timeline').boundingBox())!;
+  return { x: r.x + 60 + ((lane + 0.5) * (r.width - 112)) / 5, y: r.y + r.height - 56 - beat * 84 };
+}
+async function clickAt(page: Page, lane: number, beat: number) {
+  const p = await position(page, lane, beat);
+  await page.mouse.click(p.x, p.y);
+  await page.waitForTimeout(420);
+}
+async function chart(page: Page) {
+  return page.evaluate(() => JSON.parse(localStorage.getItem('rotaenota.project')!).chart);
+}
+const note = (id: string, kind: string, beat: string, order: number) => ({
+  id,
+  kind,
+  beat,
+  order,
+  angle: 0,
+});
+test('add by clicked lane, double-click without extra notes, undo and persist', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await setup(page);
+  await page.keyboard.press('3');
+  await clickAt(page, 1, 2);
+  expect((await chart(page)).notes[0]).toMatchObject({ kind: 'flick', beat: '2' });
+  const p = await position(page, 1, 2);
+  await page.mouse.dblclick(p.x, p.y, { delay: 80 });
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Flick', { exact: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect((await chart(page)).notes).toHaveLength(1);
+  await page.keyboard.press('Control+z');
+  expect((await chart(page)).notes).toHaveLength(0);
+  await page.keyboard.press('Control+y');
+  await page.reload();
+  expect((await chart(page)).notes).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+test('empty double-click adds two in one undo transaction; None seeks before hit', async ({
+  page,
+}) => {
+  await setup(page);
+  await page.keyboard.press('5');
+  const p = await position(page, 2, 3);
+  await page.mouse.dblclick(p.x, p.y, { delay: 70 });
+  expect((await chart(page)).notes).toHaveLength(2);
+  await page.keyboard.press('Control+z');
+  expect((await chart(page)).notes).toHaveLength(0);
+  await page.keyboard.press('1');
+  await page.mouse.dblclick(p.x, p.y, { delay: 70 });
+  await expect(page.getByTestId('current-time')).toHaveText('00:01.490');
+});
+test('direct drag never adds, copy retains lane, occupied paste is atomic', async ({ page }) => {
+  await setup(page, [note('a', 'tap', '1', 0), note('b', 'tap', '3', 1)]);
+  await page.keyboard.press('7');
+  let p = await position(page, 0, 1),
+    end = await position(page, 4, 2);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 5 });
+  await page.mouse.up();
+  expect((await chart(page)).notes.find((n: { id: string }) => n.id === 'a')).toMatchObject({
+    kind: 'tap',
+    beat: '2',
+  });
+  expect((await chart(page)).notes).toHaveLength(2);
+  await page.keyboard.press('Control+c');
+  p = await position(page, 3, 3);
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.press('Control+v');
+  expect((await chart(page)).notes).toHaveLength(2);
+  p = await position(page, 3, 4);
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.press('Control+v');
+  expect((await chart(page)).notes).toHaveLength(3);
+  expect((await chart(page)).notes[2]).toMatchObject({ kind: 'tap', beat: '4' });
+});
+test('delete double-click restores temporary deletion without damaging redo', async ({ page }) => {
+  await setup(page, [note('a', 'tap', '1', 0)]);
+  await page.keyboard.press('4');
+  await clickAt(page, 1, 2);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('0');
+  const p = await position(page, 0, 1);
+  await page.mouse.dblclick(p.x, p.y, { delay: 80 });
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect((await chart(page)).notes).toHaveLength(1);
+  await page.keyboard.press('Control+y');
+  expect((await chart(page)).notes).toHaveLength(2);
+});
+test('Ctrl boxes toggle whole groups and right-drag deletes only the box', async ({ page }) => {
+  await setup(page, [
+    note('a', 'tap', '1', 0),
+    note('b', 'tap', '1', 1),
+    note('c', 'flick', '2', 2),
+  ]);
+  await clickAt(page, 0, 1);
+  await expect(page.getByTestId('selected-count')).toHaveText('2');
+  const p = await position(page, 1, 2);
+  await page.keyboard.down('Control');
+  await page.mouse.move(p.x - 15, p.y - 20);
+  await page.mouse.down();
+  await page.mouse.move(p.x + 15, p.y + 20, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await expect(page.getByTestId('selected-count')).toHaveText('3');
+  await page.mouse.move(p.x - 15, p.y - 20);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(p.x + 15, p.y + 20, { steps: 4 });
+  await page.mouse.up({ button: 'right' });
+  expect((await chart(page)).notes.map((n: { id: string }) => n.id)).toEqual(['a', 'b']);
+  await page.keyboard.press('Control+z');
+  expect((await chart(page)).notes).toHaveLength(3);
+});
+test('toolbar auto/manual behavior, language, ratio, simulation and paused wheel', async ({
+  page,
+}) => {
+  await setup(page, [note('a', 'tap', '2', 0)]);
+  const toggle = page.getByRole('button', { name: 'Mapping tools', exact: true });
+  await toggle.hover();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.getByLabel('Automatically reveal toolbar').uncheck();
+  await page.getByTestId('device').hover();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.getByTestId('timeline').hover();
+  await page.mouse.wheel(0, 100);
+  await expect(page.getByTestId('current-time')).toHaveText('00:00.200');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Preview aspect ratio').selectOption('4:3');
+  await page.getByLabel('Language').selectOption('zh-CN');
+  await page.getByRole('button', { name: '观赏', exact: true }).click();
+  const r = (await page.getByTestId('device').boundingBox())!;
+  expect(r.width / r.height).toBeCloseTo(4 / 3, 2);
+  await expect(page.getByLabel('分数', { exact: true })).toHaveText('0000000');
+  await page.keyboard.press('Space');
+  await page.getByTestId('player').hover();
+  await page.mouse.wheel(0, 10000);
+  await page.waitForTimeout(100);
+  const pos = await page.getByTestId('current-time').textContent();
+  expect(pos!.startsWith('00:00.')).toBe(true);
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: '播放', exact: true })).toBeVisible();
+});
+
+test('merge selects old members; multi-type properties and deletion are reversible', async ({
+  page,
+}) => {
+  await setup(page, [
+    note('a', 'tap', '1', 0),
+    note('b', 'tap', '2', 1),
+    note('c', 'flick', '1', 2),
+  ]);
+  await clickAt(page, 0, 1);
+  await page.keyboard.press('Control+c');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Merge groups when a target is occupied', { exact: true }).check();
+  await page.getByRole('button', { name: 'Mapping', exact: true }).click();
+  const p = await position(page, 0, 2);
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.press('Control+v');
+  expect((await chart(page)).notes).toHaveLength(4);
+  await expect(page.getByTestId('selected-count')).toHaveText('2');
+  await page.keyboard.press('Control+a');
+  const q = await position(page, 1, 1);
+  await page.mouse.dblclick(q.x, q.y, { delay: 60 });
+  await expect(page.getByRole('dialog').locator('.note-row')).toHaveCount(4);
+  const angles = page.getByRole('dialog').getByRole('spinbutton');
+  await angles.first().fill('180');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  expect((await chart(page)).notes[0].angle).toBe(180);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  expect((await chart(page)).notes).toHaveLength(0);
+  await page.keyboard.press('Control+z');
+  expect((await chart(page)).notes).toHaveLength(4);
+});
+
+test('chart import/export, tempo editing and real WAV decode', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: 'General', exact: true }).click();
+  await page.getByLabel('Import chart / project', { exact: true }).setInputFiles({
+    name: 'crt.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(
+      'm | bpm : 120 | 0\nn | t : 90 | 1.25\nn | s | L : 0 | 2\nm | line : untouched',
+    ),
+  });
+  expect((await chart(page)).notes).toHaveLength(2);
+  const wave = Buffer.alloc(44 + 4410 * 2);
+  wave.write('RIFF');
+  wave.writeUInt32LE(wave.length - 8, 4);
+  wave.write('WAVEfmt ', 8);
+  wave.writeUInt32LE(16, 16);
+  wave.writeUInt16LE(1, 20);
+  wave.writeUInt16LE(1, 22);
+  wave.writeUInt32LE(22050, 24);
+  wave.writeUInt32LE(44100, 28);
+  wave.writeUInt16LE(2, 32);
+  wave.writeUInt16LE(16, 34);
+  wave.write('data', 36);
+  wave.writeUInt32LE(wave.length - 44, 40);
+  await page
+    .getByLabel('Load audio', { exact: true })
+    .setInputFiles({ name: 'test.wav', mimeType: 'audio/wav', buffer: wave });
+  await expect(page.getByText('test.wav', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Timing', exact: true }).click();
+  await page.getByRole('button', { name: 'Add tempo', exact: true }).click();
+  await page.getByLabel('Beat', { exact: true }).last().fill('8');
+  await page.getByLabel('BPM', { exact: true }).last().fill('180');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  expect((await chart(page)).tempos).toEqual([
+    { beat: '0', bpm: 120 },
+    { beat: '8', bpm: 180 },
+  ]);
+  await page.getByRole('button', { name: 'General', exact: true }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export chart', exact: true }).click();
+  const exported = await downloading;
+  const text = await readFile((await exported.path())!, 'utf8');
+  expect(text).toContain('n | tap : 90 | 1.25');
+  expect(text).toContain('m | line : untouched');
+  expect(text).not.toMatch(/offset/i);
+  await page.getByRole('button', { name: 'Simulation', exact: true }).click();
+  await page.getByLabel('Playback position', { exact: true }).fill('5');
+  await expect(page.getByLabel('Score', { exact: true })).toHaveText('1010000');
+  await expect(page.getByLabel('Combo', { exact: true })).toHaveText('2');
+  await page.getByLabel('Playback position', { exact: true }).fill('0');
+  await expect(page.getByLabel('Combo', { exact: true })).toHaveText('0');
+});
+
+test('visual inspection at desktop and compact desktop sizes', async ({ page }) => {
+  await setup(page, [
+    note('a', 'tap', '1', 0),
+    { ...note('b', 'tap', '1', 1), angle: 180 },
+    note('c', 'flick', '2', 2),
+    { ...note('d', 'slide', '3', 3), size: 'small' },
+    { ...note('e', 'catch', '4', 4), angle: 180 },
+    { id: 'f', kind: 'rotate', beat: '5', order: 5, direction: 'cw' },
+  ]);
+  await page.getByRole('button', { name: 'Mapping tools', exact: true }).hover();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: '.local/mapping.png' });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.getByTestId('device')).toBeVisible();
+  const preview = (await page.getByTestId('device').boundingBox())!;
+  const sidebar = (await page.locator('.toolbar').boundingBox())!;
+  expect(sidebar.x).toBeGreaterThanOrEqual(preview.x + preview.width);
+  await page.screenshot({ path: '.local/mapping-compact.png' });
+  await page.getByRole('button', { name: 'Simulation', exact: true }).click();
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: '.local/simulation.png' });
+});
+
+test('Rotate rendering ignores note size and respects all three viewport ratios', async ({
+  page,
+}) => {
+  await setup(page, [{ id: 'r', kind: 'rotate', beat: '2', order: 0, direction: 'cw' }]);
+  await page.getByRole('button', { name: 'Simulation', exact: true }).click();
+  await page.waitForTimeout(300);
+  const pixels = () =>
+    page
+      .getByTestId('device')
+      .locator('canvas')
+      .evaluate((el) => (el as HTMLCanvasElement).toDataURL());
+  const original = await pixels();
+  for (const size of ['5', '10']) {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByLabel('Note size', { exact: false }).fill(size);
+    await page.getByRole('button', { name: 'Simulation', exact: true }).click();
+    await page.waitForTimeout(100);
+    expect(await pixels()).toBe(original);
+  }
+  for (const ratio of ['20:9', '16:10', '4:3']) {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByLabel('Preview aspect ratio').selectOption(ratio);
+    await page.getByRole('button', { name: 'Simulation', exact: true }).click();
+    const box = (await page.getByTestId('device').boundingBox())!,
+      [w, h] = ratio.split(':').map(Number);
+    expect(box.width / box.height).toBeCloseTo(w / h, 2);
+  }
+});
+
+test('drag cancellation preserves document and wheel seeking is disabled in every playback area', async ({
+  page,
+}) => {
+  await setup(page, [note('a', 'tap', '1', 0)]);
+  const start = await position(page, 0, 1),
+    end = await position(page, 0, 3);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 4 });
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  expect((await chart(page)).notes[0].beat).toBe('1');
+  await page.getByTestId('timeline').hover();
+  await page.mouse.wheel(0, 100);
+  await expect(page.getByTestId('current-time')).toHaveText('00:00.200');
+  await page.getByTestId('player').hover();
+  await page.mouse.wheel(0, 100);
+  await expect(page.getByTestId('current-time')).toHaveText('00:01.200');
+  await page.getByTestId('minimap').hover();
+  await page.mouse.wheel(0, 100);
+  await expect(page.getByTestId('current-time')).toHaveText('00:05.200');
+  await page.getByLabel('Playback position', { exact: true }).fill('0');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  for (const area of ['timeline', 'minimap', 'player']) {
+    await page.getByTestId(area).hover();
+    await page.mouse.wheel(0, 10000);
+  }
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const time = await page.getByTestId('current-time').textContent();
+  expect(time!.startsWith('00:00.') || time!.startsWith('00:01.')).toBe(true);
+});
