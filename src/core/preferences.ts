@@ -10,6 +10,7 @@ export interface Preferences {
   merge: boolean;
   volume: number;
   rate: number;
+  reverseScroll: boolean;
 }
 export function defaults(): Preferences {
   return {
@@ -19,12 +20,13 @@ export function defaults(): Preferences {
     judgementOffset: 0,
     speed: 4,
     distance: 5,
-    size: 1,
+    size: 5,
     ratio: '16:10',
     autoReveal: true,
     merge: false,
     volume: 0.7,
     rate: 1,
+    reverseScroll: false,
   };
 }
 export function readPreferences(): Preferences {
@@ -49,8 +51,21 @@ export function readPreferences(): Preferences {
     if (['20:9', '16:10', '4:3'].includes(stored.ratio)) result.ratio = stored.ratio;
     if (typeof stored.autoReveal === 'boolean') result.autoReveal = stored.autoReveal;
     if (typeof stored.merge === 'boolean') result.merge = stored.merge;
+    if (typeof stored.reverseScroll === 'boolean') result.reverseScroll = stored.reverseScroll;
+    result.size = Math.round(result.size);
   } catch {
     /* Storage may be unavailable; the app can still run. */
   }
   return result;
+}
+export function parseSettingValue(
+  text: string,
+  min: number,
+  max: number,
+  integer = false,
+): number | null {
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text.trim())) return null;
+  const value = Number(text);
+  if (!Number.isFinite(value) || (integer && !Number.isInteger(value))) return null;
+  return Math.min(max, Math.max(min, value));
 }

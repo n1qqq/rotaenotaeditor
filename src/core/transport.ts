@@ -9,6 +9,7 @@ export class Transport {
   rate = 1;
   volume = 0.7;
   offset = 0;
+  reverseScroll = false;
   duration = 60;
   min = -2;
   private anchor = 0;
@@ -128,7 +129,7 @@ export class Transport {
     this.emit();
   }
   wheel(delta: number, scale: number) {
-    if (!this.playing) this.seek(this.current() + delta * scale);
+    if (!this.playing) this.seek(this.current() + delta * scale * (this.reverseScroll ? 1 : -1));
   }
   configure(rate: number, volume: number, offset: number) {
     const pos = this.current();

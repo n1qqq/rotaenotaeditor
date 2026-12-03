@@ -30,6 +30,9 @@ export function Device({
     const el = canvas.current!,
       ctx = el.getContext('2d')!;
     let frame = 0;
+    const surround = document.createElement('canvas'),
+      mask = document.createElement('canvas');
+    let surroundKey = '';
     let previous: Chart | undefined,
       timing = new Timing(chart.tempos),
       ordered = chart.notes;
@@ -72,12 +75,65 @@ export function Device({
           ctx.fillRect(0, 0, w, h);
         }
       }
-      for (const name of ['Panel_bg', 'Panel']) {
-        const s = sprite(asset(name));
-        if (s?.w) {
-          const dh = (w * s.image.height) / s.image.width;
-          ctx.drawImage(s.image, 0, (h - dh) / 2, w, dh);
+      const panel = sprite(asset('Panel')),
+        panelBg = sprite(asset('Panel_bg')),
+        art = background ? sprite(background) : undefined;
+      if (panel?.w && panelBg?.w && (!background || art?.w)) {
+        const key = `${el.width}:${el.height}:${background ?? ''}`;
+        if (key !== surroundKey) {
+          surroundKey = key;
+          surround.width = mask.width = el.width;
+          surround.height = mask.height = el.height;
+          const outer = surround.getContext('2d')!,
+            cutout = mask.getContext('2d')!;
+          outer.setTransform(dpr, 0, 0, dpr, 0, 0);
+          cutout.setTransform(dpr, 0, 0, dpr, 0, 0);
+          // Match the central disc to Panel, not the wider PNG's outer bounds.
+          const scale = w / panel.image.width,
+            bw = panelBg.image.width * scale,
+            bh = panelBg.image.height * scale,
+            x = (w - bw) / 2,
+            y = (h - bh) / 2;
+          cutout.fillStyle = '#000';
+          cutout.fillRect(0, 0, w, h);
+          // Continue the circular opening beyond the PNG's cropped top/bottom in 4:3.
+          cutout.globalCompositeOperation = 'destination-out';
+          cutout.beginPath();
+          cutout.arc(w / 2, h / 2, w * 0.476, 0, Math.PI * 2);
+          cutout.fill();
+          cutout.globalCompositeOperation = 'source-over';
+          cutout.drawImage(panelBg.image, x, y, bw, bh);
+          outer.fillStyle = '#101723';
+          outer.fillRect(0, 0, w, h);
+          if (art?.w) {
+            const blur = Math.max(4, w * 0.012),
+              scale = Math.max((w + blur * 6) / art.image.width, (h + blur * 6) / art.image.height);
+            outer.filter = `blur(${blur}px)`;
+            outer.drawImage(
+              art.image,
+              (w - art.image.width * scale) / 2,
+              (h - art.image.height * scale) / 2,
+              art.image.width * scale,
+              art.image.height * scale,
+            );
+            outer.filter = 'none';
+          }
+          outer.fillStyle = '#080e1bcc';
+          outer.fillRect(0, 0, w, h);
+          outer.globalCompositeOperation = 'screen';
+          outer.fillStyle = '#23384a66';
+          outer.fillRect(0, 0, w, h);
+          outer.globalCompositeOperation = 'destination-in';
+          outer.filter = `blur(${Math.max(1, w * 0.002)}px)`;
+          outer.drawImage(mask, 0, 0, w, h);
+          outer.filter = 'none';
+          outer.globalCompositeOperation = 'source-over';
         }
+        ctx.drawImage(surround, 0, 0, w, h);
+      }
+      if (panel?.w) {
+        const dh = (w * panel.image.height) / panel.image.width;
+        ctx.drawImage(panel.image, 0, (h - dh) / 2, w, dh);
       }
       const time = transport.current(),
         radius = w * 0.476;

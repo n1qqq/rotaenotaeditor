@@ -22,6 +22,7 @@ select {
   font: inherit;
 }
 button {
+  font-size: 12px;
   cursor: pointer;
   border: 1px solid var(--line);
   background: #1a2432;
@@ -52,6 +53,18 @@ button.primary {
   border-color: var(--accent);
   color: #092a2a;
   font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  background: #91f3e5;
+  border-color: #b9fff4;
+  box-shadow: 0 0 0 2px #69e1d026;
+}
+button:active:not(:disabled) {
+  filter: brightness(0.8);
+  transform: translateY(1px);
+}
+button.primary:active:not(:disabled) {
+  background: #45bcad;
 }
 button.danger {
   background: #aa3e51;
@@ -595,16 +608,21 @@ kbd {
   margin-left: 20px;
 }
 .tempo-row {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
   gap: 18px;
 }
 .tempo-row label {
+  margin: 0;
   flex: 1;
   min-width: 0;
 }
 .tempo-row button {
-  margin-top: 19px;
+  margin: 0 0 1px;
+}
+.tempo-row + .tempo-row {
+  margin-top: 20px;
 }
 .tempo-list > button {
   margin-top: 20px;
@@ -613,6 +631,117 @@ kbd {
   white-space: pre-line;
   line-height: 2.1;
   color: #a6b7ca;
+}
+.help-scroll {
+  max-height: 440px;
+  overflow: auto;
+  padding-right: 12px;
+  scrollbar-gutter: stable;
+}
+.help-scroll p {
+  color: var(--muted);
+}
+.help-scroll strong {
+  color: #dce9f4;
+}
+.bpm-chain {
+  position: relative;
+  font-size: 17px;
+  line-height: 28px;
+  color: var(--accent);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.bpm-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+.setting-control {
+  margin: 18px 0;
+}
+.setting-control:first-child {
+  margin-top: 0;
+}
+.setting-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  margin-bottom: 9px;
+}
+.setting-heading label {
+  margin: 0;
+}
+.setting-value {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  padding: 4px 8px;
+  min-width: 50px;
+  font-size: 13px;
+}
+.setting-value-input {
+  width: 90px;
+  padding: 4px 8px;
+  text-align: right;
+  font-size: 13px;
+}
+.setting-control > input[type='range'] {
+  width: 100%;
+}
+.reference-section {
+  margin-top: 34px;
+}
+.reference-section h2 {
+  margin-bottom: 10px;
+}
+.reference-scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.reference-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.reference-scroll th,
+.reference-scroll td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.reference-scroll thead th {
+  background: #1d2a3b;
+  color: #c8d9e9;
+  font-weight: 600;
+}
+.reference-scroll tbody th {
+  font-weight: 500;
+  color: #c6d7e9;
+  width: 26%;
+}
+.reference-scroll td {
+  color: var(--muted);
+}
+.reference-scroll tbody tr:nth-child(even) {
+  background: #151e2b;
+}
+.reference-scroll tr:last-child > * {
+  border-bottom: 0;
+}
+.reference-scroll code {
+  color: var(--accent);
+  white-space: nowrap;
 }
 .simulation-page {
   height: 100%;

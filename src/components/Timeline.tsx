@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { drawSymbol } from '../core/assets';
+import { drawSymbol, noteColours } from '../core/assets';
 import { numeric, snap, sub, type Beat } from '../core/beat';
 import { groups, kinds, type Note } from '../core/chart';
 import { Editor, relocate, toggleSelection, type Snapshot } from '../core/editor';
@@ -52,7 +52,6 @@ interface Pending {
   stage: number;
   timer: ReturnType<typeof setTimeout>;
 }
-const colours = ['#75e5ff', '#ffdb83', '#88e49a', '#ac9dff', '#ff7d91'];
 export function Timeline(props: Props) {
   const ref = useRef<HTMLCanvasElement>(null),
     latest = useRef(props);
@@ -480,7 +479,7 @@ export function Timeline(props: Props) {
       <div className="track-labels">
         <span>{props.t('seconds')}</span>
         {kinds.map((kind, i) => (
-          <span key={kind} style={{ color: colours[i] }}>
+          <span key={kind} style={{ color: noteColours[i] }}>
             {props.t(kind)}
             <small>{i + 3}</small>
           </span>

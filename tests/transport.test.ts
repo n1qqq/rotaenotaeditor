@@ -54,7 +54,7 @@ describe('audio clock and offsets', () => {
     t.pause();
     clock.currentTime = 110;
     expect(t.current()).toBe(6);
-    t.wheel(-100, 0.01);
+    t.wheel(100, 0.01);
     expect(t.current()).toBe(5);
   });
   it('does not start playback after a pending resume has been cancelled', async () => {

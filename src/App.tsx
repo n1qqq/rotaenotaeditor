@@ -10,18 +10,29 @@ import {
   validateProject,
   type Chart,
 } from './core/chart';
-import { noteAsset } from './core/assets';
+import { noteAsset, noteColours } from './core/assets';
 import { Editor } from './core/editor';
 import { readPreferences, type Preferences } from './core/preferences';
 import { Timing, spawnTime } from './core/timing';
 import { Transport, formatTime } from './core/transport';
 import { translator, type Translate, type Message } from './i18n';
+import { SettingsControl } from './components/SettingsControl';
+import { BpmChain } from './components/BpmChain';
+import { ControlsPage } from './components/ControlsPage';
 import { Device } from './components/Device';
 import { Minimap, Timeline, type Hover, type Tool } from './components/Timeline';
 import { Dialog, NoteDialog } from './components/Dialog';
 
 const storageKey = 'rotaenota.project';
-const routes = ['general', 'timing', 'mapping', 'tools', 'settings', 'simulation'] as const;
+const routes = [
+  'general',
+  'timing',
+  'mapping',
+  'tools',
+  'controls',
+  'simulation',
+  'settings',
+] as const;
 type Route = (typeof routes)[number];
 function initial() {
   try {
@@ -75,7 +86,9 @@ export default function App() {
     [route, setRoute] = useState<Route>(() =>
       routes.includes(location.hash.slice(1) as Route)
         ? (location.hash.slice(1) as Route)
-        : 'mapping',
+        : boot.notice === 'restored'
+          ? 'mapping'
+          : 'general',
     );
   const [tool, setTool] = useState<Tool>(1),
     [division, setDivision] = useState(4),
@@ -135,6 +148,7 @@ export default function App() {
       notify('storageError');
     }
     document.documentElement.lang = prefs.language;
+    transport.reverseScroll = prefs.reverseScroll;
     transport.configure(prefs.rate, prefs.volume, prefs.audioOffset);
   }, [prefs]);
   useEffect(() => {
@@ -315,7 +329,19 @@ export default function App() {
             aria-label={t('exportProject')}
             onClick={() => exportFile(true)}
           >
-            ↓
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+            </svg>
           </button>
         </div>
       </header>
@@ -381,7 +407,7 @@ export default function App() {
                           ) : (
                             <span className="tool-symbol">{value === 0 ? '×' : '↖'}</span>
                           )}
-                          <span>
+                          <span style={{ color: value >= 3 ? noteColours[value - 3] : undefined }}>
                             {t(value === 0 ? 'delete' : value === 1 ? 'none' : kinds[value - 3])}
                           </span>
                         </button>
@@ -487,7 +513,11 @@ export default function App() {
                     onFile={importFile}
                   />
                   <button onClick={() => exportFile(false)}>{t('exportChart')}</button>
-                  <button className="primary" onClick={() => exportFile(true)}>
+                  <button
+                    className="primary"
+                    title={t('exportProjectHint')}
+                    onClick={() => exportFile(true)}
+                  >
                     {t('exportProject')}
                   </button>
                 </div>
@@ -528,9 +558,8 @@ export default function App() {
                 <div className="project-stats">
                   <strong>{chart.notes.length}</strong>
                   <span>{t('notes')}</span>
-                  <strong>{chart.tempos.length}</strong>
-                  <span>{t('bpm')}</span>
                 </div>
+                <BpmChain tempos={chart.tempos} />
                 {chart.preserved.length > 0 && (
                   <p className="muted">
                     {t('preserved')}: {chart.preserved.length}
@@ -553,6 +582,7 @@ export default function App() {
                 <label>
                   {t('language')}
                   <select
+                    aria-label={t('language')}
                     value={prefs.language}
                     onChange={(e) => pref('language', e.target.value as Preferences['language'])}
                   >
@@ -572,7 +602,7 @@ export default function App() {
                   </select>
                 </label>
                 {(['audioOffset', 'judgementOffset'] as const).map((key) => (
-                  <label key={key}>
+                  <label key={key} title={t(key === 'audioOffset' ? 'audioDelay' : 'visualDelay')}>
                     {t(key === 'audioOffset' ? 'audioOffset' : 'judgeOffset')}
                     <input
                       type="number"
@@ -589,21 +619,15 @@ export default function App() {
               </section>
               <section className="card">
                 {(['speed', 'distance', 'size'] as const).map((key) => (
-                  <label key={key} htmlFor={`setting-${key}`}>
-                    <span>
-                      {t(key)} <output>{prefs[key]}</output>
-                    </span>
-                    <input
-                      id={`setting-${key}`}
-                      aria-label={t(key)}
-                      type="range"
-                      min="1"
-                      max={key === 'speed' ? 8 : 10}
-                      step="0.01"
-                      value={prefs[key]}
-                      onChange={(e) => pref(key, +e.target.value)}
-                    />
-                  </label>
+                  <SettingsControl
+                    key={key}
+                    name={key}
+                    value={prefs[key]}
+                    max={key === 'speed' ? 8 : 10}
+                    integer={key === 'size'}
+                    onChange={(value) => pref(key, value)}
+                    t={t}
+                  />
                 ))}
                 <p className="muted">{t('renderHint')}</p>
                 <hr />
@@ -616,10 +640,19 @@ export default function App() {
                   {t('merge')}
                 </label>
                 <p className="muted">{t('mergeHint')}</p>
+                <label className="check" title={t('reverseScrollHint')}>
+                  <input
+                    type="checkbox"
+                    checked={prefs.reverseScroll}
+                    onChange={(e) => pref('reverseScroll', e.target.checked)}
+                  />
+                  {t('reverseScroll')}
+                </label>
               </section>
             </div>
           </div>
         )}
+        {route === 'controls' && <ControlsPage language={prefs.language} t={t} />}
         {route === 'tools' && (
           <div className="page">
             <div className="page-heading">
@@ -654,7 +687,19 @@ export default function App() {
               </section>
               <section className="card">
                 <h2>{t('help')}</h2>
-                <p className="help-text">{t('helpBody')}</p>
+                <div className="help-scroll" tabIndex={0} aria-label={t('help')}>
+                  <p className="help-text">
+                    <strong>{t('helpKeys')}：</strong>
+                    <br />
+                    {t('helpShortcuts')}
+                  </p>
+                  {(['Selection', 'Double', 'Paste', 'Wheel'] as const).map((key) => (
+                    <p key={key}>
+                      <strong>{t(`help${key}`)}：</strong>
+                      {t(`help${key}Body`)}
+                    </p>
+                  ))}
+                </div>
               </section>
             </div>
           </div>
@@ -696,6 +741,7 @@ export default function App() {
               onClick={() => {
                 transport.pause();
                 editor.replace(emptyChart());
+                go('general');
                 transport.seek(0);
                 setConfirmNew(false);
               }}
@@ -860,6 +906,14 @@ function Player({
   );
 }
 function TimingPage({ editor, t, invalid }: { editor: Editor; t: Translate; invalid: () => void }) {
+  const [applied, setApplied] = useState(false);
+  const feedback = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (feedback.current) clearTimeout(feedback.current);
+    },
+    [],
+  );
   const [rows, setRows] = useState(() =>
     editor.chart.tempos.map((n) => ({ beat: n.beat, bpm: String(n.bpm) })),
   );
@@ -876,7 +930,11 @@ function TimingPage({ editor, t, invalid }: { editor: Editor; t: Translate; inva
       )
         throw new Error();
       editor.commit({ ...editor.chart, tempos: normalizeTempos(tempos) });
+      setApplied(true);
+      if (feedback.current) clearTimeout(feedback.current);
+      feedback.current = setTimeout(() => setApplied(false), 1000);
     } catch {
+      setApplied(false);
       invalid();
     }
   }
@@ -884,8 +942,8 @@ function TimingPage({ editor, t, invalid }: { editor: Editor; t: Translate; inva
     <div className="page narrow">
       <div className="page-heading">
         <h1>{t('timing')}</h1>
-        <button className="primary" onClick={apply}>
-          {t('save')}
+        <button className="primary" title={t('applyHint')} onClick={apply} aria-live="polite">
+          {t(applied ? 'applied' : 'save')}
         </button>
       </div>
       <p className="muted">

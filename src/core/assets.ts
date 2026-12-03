@@ -1,4 +1,5 @@
 import type { Note } from './chart';
+export const noteColours = ['#75e5ff', '#ac9dff', '#ffdb83', '#ed80c0', '#88e49a'];
 const files = import.meta.glob('../../res/**/*.png', {
   eager: true,
   query: '?url',

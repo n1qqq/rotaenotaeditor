@@ -157,7 +157,7 @@ test('toolbar auto/manual behavior, language, ratio, simulation and paused wheel
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await page.getByTestId('timeline').hover();
-  await page.mouse.wheel(0, 100);
+  await page.mouse.wheel(0, -100);
   await expect(page.getByTestId('current-time')).toHaveText('00:00.200');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Preview aspect ratio').selectOption('4:3');
@@ -296,9 +296,9 @@ test('Rotate rendering ignores note size and respects all three viewport ratios'
       .locator('canvas')
       .evaluate((el) => (el as HTMLCanvasElement).toDataURL());
   const original = await pixels();
-  for (const size of ['5', '10']) {
+  for (const size of ['1', '10']) {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByLabel('Note size', { exact: false }).fill(size);
+    await page.getByRole('slider', { name: 'Note size', exact: true }).fill(size);
     await page.getByRole('button', { name: 'Simulation', exact: true }).click();
     await page.waitForTimeout(100);
     expect(await pixels()).toBe(original);
@@ -326,13 +326,13 @@ test('drag cancellation preserves document and wheel seeking is disabled in ever
   await page.mouse.up();
   expect((await chart(page)).notes[0].beat).toBe('1');
   await page.getByTestId('timeline').hover();
-  await page.mouse.wheel(0, 100);
+  await page.mouse.wheel(0, -100);
   await expect(page.getByTestId('current-time')).toHaveText('00:00.200');
   await page.getByTestId('player').hover();
-  await page.mouse.wheel(0, 100);
+  await page.mouse.wheel(0, -100);
   await expect(page.getByTestId('current-time')).toHaveText('00:01.200');
   await page.getByTestId('minimap').hover();
-  await page.mouse.wheel(0, 100);
+  await page.mouse.wheel(0, -100);
   await expect(page.getByTestId('current-time')).toHaveText('00:05.200');
   await page.getByLabel('Playback position', { exact: true }).fill('0');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
