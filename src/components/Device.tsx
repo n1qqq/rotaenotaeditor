@@ -3,6 +3,7 @@ import { asset, noteAsset, sprite } from '../core/assets';
 import { numeric } from '../core/beat';
 import type { Chart } from '../core/chart';
 import type { Preferences } from '../core/preferences';
+import { noteProjection, noteSizeScale } from '../core/projection';
 import { spawnTime, Timing, totals } from '../core/timing';
 import type { Transport } from '../core/transport';
 import type { Translate } from '../i18n';
@@ -136,13 +137,17 @@ export function Device({
         ctx.drawImage(panel.image, 0, (h - dh) / 2, w, dh);
       }
       const time = transport.current(),
+        currentBeat = timing.beat(time),
         radius = w * 0.476;
       for (const n of ordered) {
         const hit = timing.seconds(numeric(n.beat)),
           start = spawnTime(numeric(n.beat), timing, prefs.speed, prefs.distance);
         if (time < start || time >= hit + prefs.judgementOffset / 1000) continue;
-        const p = Math.max(0, Math.min(1, (time - start) / (hit - start))),
-          q = 1 / (1 + 3 * (1 - p));
+        const { scale: q, radialStretch } = noteProjection(
+          numeric(n.beat),
+          currentBeat,
+          prefs.speed,
+        );
         const s = sprite(noteAsset(n));
         if (!s?.w) continue;
         ctx.save();
@@ -160,12 +165,12 @@ export function Device({
             base =
               w *
               0.045 *
-              prefs.size *
+              noteSizeScale(prefs.size) *
               q *
               (n.kind === 'catch' ? 0.65 : n.kind === 'slide' && n.size === 'large' ? 1.4 : 1);
           ctx.translate(w / 2 + Math.cos(angle) * radius * q, h / 2 + Math.sin(angle) * radius * q);
           ctx.rotate(angle);
-          ctx.scale(1 + 0.5 * p, 1);
+          ctx.scale(radialStretch, 1);
           ctx.drawImage(
             s.image,
             s.x,

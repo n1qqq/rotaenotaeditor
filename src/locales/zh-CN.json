@@ -111,7 +111,7 @@
   "backgroundError": "无法载入此图片",
   "exportHint": "循环小数拍在游戏文本中会近似输出；工程文件可保留精确分数。",
   "exportProjectHint": "导出谱面编辑器格式",
-  "controls": "操作参考",
+  "controls": "参考",
   "controlsIntro": "五轨编辑区的手势行为定义。同类型、同拍数的全部音符组成一个组。",
   "mouseTable": "鼠标操作",
   "dragTable": "框选与移动",

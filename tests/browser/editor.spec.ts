@@ -313,6 +313,46 @@ test('Rotate rendering ignores note size and respects all three viewport ratios'
   }
 });
 
+test('distance reveals earlier notes without changing their shared visible trajectory', async ({
+  page,
+}) => {
+  await setup(page, [
+    note('tap', 'tap', '1', 0),
+    { ...note('flick', 'flick', '1', 1), angle: 180 },
+    { ...note('slide', 'slide', '1', 2), angle: 30, size: 'small' },
+    { ...note('catch', 'catch', '1', 3), angle: 150 },
+    { id: 'rotate', kind: 'rotate', beat: '1', order: 4, direction: 'cw' },
+  ]);
+  const pixels = () =>
+    page
+      .getByTestId('device')
+      .locator('canvas')
+      .evaluate((el) => (el as HTMLCanvasElement).toDataURL());
+  for (const route of ['Mapping', 'Simulation']) {
+    const samples: string[][] = [];
+    for (const distance of ['1', '5', '10']) {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await page
+        .getByRole('slider', { name: 'Note visibility distance', exact: true })
+        .fill(distance);
+      await page.getByRole('button', { name: route, exact: true }).click();
+      const frames: string[] = [];
+      for (const time of ['0', '0.3', '0.4']) {
+        await page.getByLabel('Playback position', { exact: true }).fill(time);
+        await page.waitForTimeout(150);
+        frames.push(await pixels());
+      }
+      samples.push(frames);
+    }
+    // At zero only the longer distance reveals the notes; afterwards all paths match.
+    expect(samples[0][0]).not.toBe(samples[1][0]);
+    expect(samples[1][0]).toBe(samples[2][0]);
+    expect(samples[0].slice(1)).toEqual(samples[1].slice(1));
+    expect(samples[0].slice(1)).toEqual(samples[2].slice(1));
+    expect(samples[0][1]).not.toBe(samples[0][2]);
+  }
+});
+
 test('drag cancellation preserves document and wheel seeking is disabled in every playback area', async ({
   page,
 }) => {

@@ -142,7 +142,7 @@ test('BPM chain truncates to two lines and help tables render in both languages'
   await page.screenshot({ path: '.local/refined-controls.png' });
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Language', { exact: true }).selectOption('zh-CN');
-  await page.getByRole('button', { name: '操作参考', exact: true }).click();
+  await page.getByRole('button', { name: '参考', exact: true }).click();
   await expect(page.getByRole('heading', { name: '鼠标操作', exact: true })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(3);
 });

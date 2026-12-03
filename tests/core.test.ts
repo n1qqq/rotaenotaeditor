@@ -65,7 +65,7 @@ describe('timing and simulation', () => {
     expect(clock.beat(5)).toBe(11);
     expect(clock.seconds(-2)).toBe(-1);
     expect(clock.beat(-1)).toBe(-2);
-    expect(spawnTime(9, clock, 4, 5)).toBe(2);
+    expect(spawnTime(9, clock, 4, 5)).toBe(3.25);
   });
   it('reconstructs score on seek, counts members and applies judgement offset', () => {
     const c = {

@@ -1,5 +1,6 @@
 import { numeric } from './beat';
 import { normalizeTempos, type Chart, type Tempo } from './chart';
+import { noteLeadBeats } from './projection';
 export class Timing {
   segments: { beat: number; bpm: number; time: number }[];
   constructor(tempos: Tempo[]) {
@@ -35,5 +36,8 @@ export function totals(chart: Chart, time: number, judgementOffset: number) {
   return { score: total ? Math.floor((hit * 1010000) / total) : 0, combo };
 }
 export function spawnTime(hitBeat: number, timing: Timing, speed: number, distance: number) {
-  return Math.min(timing.seconds(hitBeat - (distance * 4) / speed), timing.seconds(hitBeat) - 0.16);
+  return Math.min(
+    timing.seconds(hitBeat - noteLeadBeats(speed, distance)),
+    timing.seconds(hitBeat) - 0.16,
+  );
 }

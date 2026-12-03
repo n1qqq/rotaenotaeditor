@@ -298,7 +298,8 @@ Canvas 的 [优化说明](https://developer.mozilla.org/en-US/docs/Web/API/Canva
 音频源位置          = T − A
 音符几何到达 t_hit  = B(note.beat)
 自动事件 t_judge    = t_hit + J
-提前拍数 L          = distance × 4 / speed
+有效速度            = speed × 2
+提前拍数 L          = distance × 4 / 有效速度
 原始出现 t_spawn   = min(B(note.beat − L), t_hit − 0.160)
 ```
 
@@ -326,17 +327,21 @@ Canvas 的 [优化说明](https://developer.mozilla.org/en-US/docs/Web/API/Canva
 
 Panel 按 `W / 1743` 等比缩放；Panel_bg 使用相同缩放基准居中，使其中央圆盘与 Panel 对齐，不能将整张 `3543 px` 背景压缩到屏幕宽度。Panel_bg 作为圆盘外侧遮罩，合成高斯模糊的曲绘、暗色底与滤色着色层，超出源图上下边缘时，遮罩按同一判定圈延拓，保持中央圆形开口；离屏缓存按屏幕尺寸、DPR 与曲绘更新。之后绘制清晰的 Panel 与音符，裁剪到逻辑屏幕。判定圈半径为 `R = 0.476 × Panel 显示宽度`。面板缩放和音符位置必须读取同一个几何对象。
 
-沿用游戏接近阶段的投影形式，以下只定义出现至原始几何到达之间：
+保留透视投影形式，但出现范围与运动轨迹解耦。显示距离只控制出现时间，不参与位置、大小或拉伸计算；以固定参考距离 5 标定轨迹，速度效果为旧版的两倍。当前拍数由谱面时间按 BPM 分段反算：
 
 ```text
-p = (T − t_spawn) / (t_hit − t_spawn)，0 ≤ p ≤ 1
-透视比例 q = 1 / (1 + 3 × (1 − p))
+当前拍数 b = secondsToBeat(T)
+剩余深度 d = max(0, note.beat − b) / (5 × 4 / (speed × 2))
+p = max(0, 1 − d)
+透视比例 q = 1 / (1 + 3 × d)
 音符中心 = C + R × q × (cos θ, -sin θ)
 普通音符径向倍率 = 1 + 0.5 × p
 普通音符切向倍率 = 1
 ```
 
-基础普通音符显示宽度沿用 `W × 0.045 × Note Size × q`，Catch 再乘 `0.65`，大 Slide 再乘 `1.4`，贴图保持原比例。尺寸使用有效内容边界，避免 PNG 透明留白把实际图形缩小。将局部 X 轴视为径向，先在局部坐标做径向拉伸，再旋转到相对角度，最后移到音符中心。在 Y 轴向下的 Canvas 中，数学正角度的旋转参数为 `-θ`。
+深度不设上限：更大距离让音符更早从更靠近屏幕中心的位置出现，绝不把远处音符钳在同一圆周。BPM 变化时位置连续，按当前 BPM 推进拍数；几何到达之后保持末态，直到自动判定。
+
+音符大小标定为 `sizeScale = 2 + (Note Size − 1) × 5 / 9`，即新大小 1 对应旧大小 2，新大小 10 对应旧大小 7，中间线性映射。设置仍为整数 1–10、默认 5。基础普通音符显示宽度为 `W × 0.045 × sizeScale × q`，Catch 再乘 `0.65`，大 Slide 再乘 `1.4`，贴图保持原比例。尺寸使用有效内容边界，避免 PNG 透明留白把实际图形缩小。将局部 X 轴视为径向，先在局部坐标做径向拉伸，再旋转到相对角度，最后移到音符中心。在 Y 轴向下的 Canvas 中，数学正角度的旋转参数为 `-θ`。
 
 尺寸和基础投影参考游戏的 [note_visual.gd](https://github.com/n1qqq/Rotaenota/blob/7907558f100887beadf6bea9a6c3e5890f6aafbe/src/note_visual.gd) 与 [note_projection.gd](https://github.com/n1qqq/Rotaenota/blob/7907558f100887beadf6bea9a6c3e5890f6aafbe/src/note_projection.gd)。本轮对 Rotate 的明确例外优先。
 
