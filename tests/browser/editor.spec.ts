@@ -208,6 +208,63 @@ test('merge selects old members; multi-type properties and deletion are reversib
   expect((await chart(page)).notes).toHaveLength(4);
 });
 
+for (const route of ['Mapping', 'Tools']) {
+  test(`${route} properties confirm with Enter and discard with Escape in and out of inputs`, async ({
+    page,
+  }) => {
+    await setup(page, [note('a', 'tap', '2', 0)]);
+    const dialog = page.getByRole('dialog'),
+      angle = dialog.getByRole('spinbutton');
+    async function open() {
+      await page.getByRole('button', { name: route, exact: true }).click();
+      if (route === 'Mapping') {
+        await page.keyboard.press('1');
+        const p = await position(page, 0, 2);
+        await page.mouse.dblclick(p.x, p.y, { delay: 60 });
+      } else {
+        await page.getByRole('button', { name: 'Select all', exact: true }).click();
+        await page.getByRole('button', { name: 'Note properties', exact: true }).click();
+      }
+      await expect(dialog).toBeVisible();
+    }
+    await open();
+    await angle.fill('90');
+    await angle.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    expect((await chart(page)).notes[0].angle).toBe(90);
+
+    await open();
+    await angle.fill('180');
+    await dialog.focus();
+    await expect(dialog).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    expect((await chart(page)).notes[0].angle).toBe(180);
+    await page.keyboard.press('Control+z');
+    expect((await chart(page)).notes[0].angle).toBe(90);
+
+    await open();
+    await angle.fill('270');
+    await angle.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect((await chart(page)).notes[0].angle).toBe(90);
+
+    await open();
+    await angle.fill('');
+    await angle.press('Enter');
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    expect((await chart(page)).notes[0].angle).toBe(90);
+    await angle.fill('45');
+    await angle.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', isComposing: true });
+    await expect(dialog).toBeVisible();
+    await dialog.focus();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await page.keyboard.press('Control+z');
+    expect((await chart(page)).notes[0].angle).toBe(0);
+  });
+}
+
 test('chart import/export, tempo editing and real WAV decode', async ({ page }) => {
   await setup(page);
   await page.getByRole('button', { name: 'General', exact: true }).click();

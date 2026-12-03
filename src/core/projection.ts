@@ -21,7 +21,7 @@ export function noteProjection(hitBeat: number, currentBeat: number, speed: numb
 }
 
 export function noteOpacity(time: number, start: number) {
-  return Math.max(0, Math.min(1, (time - start) / 0.3));
+  return Math.max(0, Math.min(1, (time - start) / 0.15));
 }
 
 export function noteSizeScale(size: number) {

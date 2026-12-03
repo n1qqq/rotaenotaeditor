@@ -86,9 +86,9 @@ test('source icon proportions stay local to Mapping; devices fade and blend thei
     // Beat 4 at 120 BPM, speed 2 and distance 5: the shared spawn time is -1.75 s.
     for (const [time, alpha] of [
       [-1.75, 0],
-      [-1.6, 0.5],
-      [-1.45, 1],
-      [-1.6, 0.5],
+      [-1.675, 0.5],
+      [-1.6, 1],
+      [-1.675, 0.5],
     ]) {
       await page.getByLabel('Playback position', { exact: true }).fill(String(time));
       await expect

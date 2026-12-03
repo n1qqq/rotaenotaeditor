@@ -20,13 +20,13 @@ describe('device projection calibration', () => {
       expect(effectiveNoteSpeed(speed + 0.25)).toBeGreaterThan(effectiveNoteSpeed(speed));
   });
 
-  it('fades from transparent to opaque over 300 ms of chart time, including seeks', () => {
+  it('fades from transparent to opaque over 150 ms of chart time, including seeks', () => {
     expect(noteOpacity(-2, -1.75)).toBe(0);
     expect(noteOpacity(-1.75, -1.75)).toBe(0);
-    expect(noteOpacity(-1.6, -1.75)).toBeCloseTo(0.5);
-    expect(noteOpacity(-1.45, -1.75)).toBeCloseTo(1);
+    expect(noteOpacity(-1.675, -1.75)).toBeCloseTo(0.5);
+    expect(noteOpacity(-1.6, -1.75)).toBeCloseTo(1);
     expect(noteOpacity(20, -1.75)).toBe(1);
-    expect(noteOpacity(-1.6, -1.75)).toBeCloseTo(0.5);
+    expect(noteOpacity(-1.675, -1.75)).toBeCloseTo(0.5);
   });
 
   it('reveals farther parts of the same path when distance increases', () => {

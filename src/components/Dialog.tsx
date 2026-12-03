@@ -6,10 +6,12 @@ import type { Translate } from '../i18n';
 export function Dialog({
   title,
   close,
+  confirm,
   children,
 }: {
   title: string;
   close: () => void;
+  confirm?: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -21,6 +23,17 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Escape' || (e.key === 'Enter' && confirm)) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) {
+            if (e.key === 'Escape') close();
+            else confirm?.();
+          }
+        }
+      }}
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -73,7 +86,11 @@ export function NoteDialog({
     close();
   }
   return (
-    <Dialog title={t(mode === 'edit' ? 'properties' : 'deletePicker')} close={close}>
+    <Dialog
+      title={t(mode === 'edit' ? 'properties' : 'deletePicker')}
+      close={close}
+      confirm={mode === 'edit' ? apply : undefined}
+    >
       <p className="muted">{t(mode === 'edit' ? 'selectionHint' : 'deleteHint')}</p>
       <div className="note-rows">
         {rows.map((n) => (
