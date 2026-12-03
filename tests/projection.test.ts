@@ -13,20 +13,23 @@ describe('device projection calibration', () => {
       noteProjection(8, timing.beat(near), 4).scale,
     );
     expect(noteProjection(8, timing.beat(far), 4).radialStretch).toBe(1);
-    expect(noteProjection(8, 8, 4)).toEqual({ scale: 1, radialStretch: 1.5 });
-    expect(noteProjection(8, 9, 4)).toEqual({ scale: 1, radialStretch: 1.5 });
+    expect(noteProjection(8, 8, 4)).toEqual({ scale: 1, radialStretch: 2 });
+    expect(noteProjection(8, 9, 4)).toEqual({ scale: 1, radialStretch: 2 });
   });
 
-  it('traverses the original default-distance path in half the time', () => {
+  it('traverses the previous default-distance path in half the time', () => {
     const hit = timing.seconds(8),
-      oldLeadSeconds = ((5 * 4) / 4) * 0.5;
+      oldLeadSeconds = ((5 * 4) / (4 * 2)) * 0.5;
     for (const oldProgress of [0, 0.25, 0.5, 0.75, 1]) {
       const now = hit - (oldLeadSeconds / 2) * (1 - oldProgress),
         projected = noteProjection(8, timing.beat(now), 4);
       expect(projected.scale).toBeCloseTo(1 / (1 + 3 * (1 - oldProgress)));
-      expect(projected.radialStretch).toBeCloseTo(1 + 0.5 * oldProgress);
+      expect(projected.radialStretch).toBeCloseTo(1 + oldProgress);
     }
-    expect(noteLeadBeats(4, 5)).toBe(2.5);
+    expect(noteLeadBeats(4, 5)).toBe(1.875);
+    // New 4 matches previous 8 for motion; the visibility horizon grows by 50%.
+    const previousLeadAtEight = (10 * 4) / (8 * 2);
+    expect(noteLeadBeats(4, 10)).toBe(previousLeadAtEight * 1.5);
   });
 
   it('crosses BPM changes continuously and retains the minimum visibility lead', () => {

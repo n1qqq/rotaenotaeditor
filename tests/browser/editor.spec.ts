@@ -288,6 +288,7 @@ test('Rotate rendering ignores note size and respects all three viewport ratios'
   page,
 }) => {
   await setup(page, [{ id: 'r', kind: 'rotate', beat: '2', order: 0, direction: 'cw' }]);
+  await page.getByLabel('Playback position', { exact: true }).fill('0.5');
   await page.getByRole('button', { name: 'Simulation', exact: true }).click();
   await page.waitForTimeout(300);
   const pixels = () =>
@@ -337,19 +338,22 @@ test('distance reveals earlier notes without changing their shared visible traje
         .fill(distance);
       await page.getByRole('button', { name: route, exact: true }).click();
       const frames: string[] = [];
-      for (const time of ['0', '0.3', '0.4']) {
+      for (const time of ['0', '0.35', '0.4']) {
         await page.getByLabel('Playback position', { exact: true }).fill(time);
+        await expect(page.getByLabel('Playback position', { exact: true })).toHaveValue(time);
         await page.waitForTimeout(150);
         frames.push(await pixels());
       }
       samples.push(frames);
     }
     // At zero only the longer distance reveals the notes; afterwards all paths match.
-    expect(samples[0][0]).not.toBe(samples[1][0]);
-    expect(samples[1][0]).toBe(samples[2][0]);
-    expect(samples[0].slice(1)).toEqual(samples[1].slice(1));
-    expect(samples[0].slice(1)).toEqual(samples[2].slice(1));
-    expect(samples[0][1]).not.toBe(samples[0][2]);
+    expect(samples[0][0] === samples[1][0]).toBe(false);
+    expect(samples[1][0] === samples[2][0]).toBe(true);
+    for (const frame of [1, 2]) {
+      expect(samples[0][frame] === samples[1][frame]).toBe(true);
+      expect(samples[0][frame] === samples[2][frame]).toBe(true);
+    }
+    expect(samples[0][1] === samples[0][2]).toBe(false);
   }
 });
 

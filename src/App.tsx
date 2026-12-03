@@ -292,7 +292,15 @@ export default function App() {
     );
   }
   return (
-    <div className="app">
+    <div
+      className="app"
+      onContextMenuCapture={(e) => {
+        if (route === 'mapping') e.preventDefault();
+      }}
+      onPointerDownCapture={(e) => {
+        if (route === 'mapping' && e.button === 2) e.preventDefault();
+      }}
+    >
       <header className="app-header">
         <a className="brand" href="#mapping" aria-label="Rotaenota Editor">
           <span className="brand-mark">◒</span>
@@ -654,7 +662,7 @@ export default function App() {
         )}
         {route === 'controls' && <ControlsPage language={prefs.language} t={t} />}
         {route === 'tools' && (
-          <div className="page">
+          <div className="page tools-page">
             <div className="page-heading">
               <h1>{t('tools')}</h1>
             </div>
@@ -869,7 +877,7 @@ function Player({
         className="scrubber"
         aria-label={t('position')}
         type="range"
-        min={transport.min}
+        min={Math.floor(transport.min * 1000) / 1000}
         max={transport.duration}
         step="0.001"
         value={transport.current()}

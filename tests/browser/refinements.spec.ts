@@ -7,6 +7,41 @@ async function fresh(page: Page) {
   });
   await page.goto('/');
 }
+
+test('compact tools fit the viewport and Mapping owns context menus across the route', async ({
+  page,
+}) => {
+  await fresh(page);
+  await page.getByRole('button', { name: 'Tools', exact: true }).click();
+  for (const viewport of [
+    { width: 1920, height: 864 },
+    { width: 1366, height: 768 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const main = await page
+      .locator('main')
+      .evaluate((el) => ({ height: el.clientHeight, scroll: el.scrollHeight }));
+    expect(main.scroll).toBe(main.height);
+    for (const card of await page.locator('.tools-page .card').all())
+      expect((await card.boundingBox())!.height).toBeLessThanOrEqual(358);
+    expect(
+      await page.locator('.help-scroll').evaluate((el) => el.scrollHeight > el.clientHeight),
+    ).toBe(true);
+  }
+  const contextAllowed = (el: Element) =>
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }));
+  expect(await page.locator('.tools-page').evaluate(contextAllowed)).toBe(true);
+  await page.getByRole('button', { name: 'Mapping', exact: true }).click();
+  for (const area of [
+    page.getByTestId('timeline'),
+    page.getByTestId('device'),
+    page.getByTestId('minimap'),
+    page.getByTestId('player'),
+    page.locator('.toolbar'),
+    page.locator('.app-header'),
+  ])
+    expect(await area.evaluate(contextAllowed)).toBe(false);
+});
 test('new and restored launch routes, export affordances, timing layout and acknowledgement', async ({
   page,
 }) => {

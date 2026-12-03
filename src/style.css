@@ -644,6 +644,20 @@ kbd {
 .help-scroll strong {
   color: #dce9f4;
 }
+.tools-page .card {
+  height: min(358px, calc(100dvh - 320px));
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.tools-page .card > h2 {
+  flex-shrink: 0;
+}
+.tools-page .help-scroll {
+  min-height: 0;
+  max-height: none;
+}
 .bpm-chain {
   position: relative;
   font-size: 17px;

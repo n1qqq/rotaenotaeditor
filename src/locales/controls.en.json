@@ -15,18 +15,8 @@
         "Edit group properties",
         "Edit all group members"
       ],
-      [
-        "Any tool: right-click",
-        "No action; a notification sound is allowed",
-        "Delete directly",
-        "Open the member deletion dialog"
-      ],
-      [
-        "Delete `0`: left-click",
-        "No action; a notification sound is allowed",
-        "Delete directly",
-        "Open the member deletion dialog"
-      ],
+      ["Any tool: right-click", "No action", "Delete directly", "Open the member deletion dialog"],
+      ["Delete `0`: left-click", "No action", "Delete directly", "Open the member deletion dialog"],
       [
         "Delete `0`: double-click",
         "No deletion target",
