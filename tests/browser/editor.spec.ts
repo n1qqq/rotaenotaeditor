@@ -318,11 +318,11 @@ test('distance reveals earlier notes without changing their shared visible traje
   page,
 }) => {
   await setup(page, [
-    note('tap', 'tap', '1', 0),
-    { ...note('flick', 'flick', '1', 1), angle: 180 },
-    { ...note('slide', 'slide', '1', 2), angle: 30, size: 'small' },
-    { ...note('catch', 'catch', '1', 3), angle: 150 },
-    { id: 'rotate', kind: 'rotate', beat: '1', order: 4, direction: 'cw' },
+    note('tap', 'tap', '4', 0),
+    { ...note('flick', 'flick', '4', 1), angle: 180 },
+    { ...note('slide', 'slide', '4', 2), angle: 30, size: 'small' },
+    { ...note('catch', 'catch', '4', 3), angle: 150 },
+    { id: 'rotate', kind: 'rotate', beat: '4', order: 4, direction: 'cw' },
   ]);
   const pixels = () =>
     page
@@ -333,12 +333,13 @@ test('distance reveals earlier notes without changing their shared visible traje
     const samples: string[][] = [];
     for (const distance of ['1', '5', '10']) {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await page.getByRole('slider', { name: 'Note speed', exact: true }).fill('2');
       await page
         .getByRole('slider', { name: 'Note visibility distance', exact: true })
         .fill(distance);
       await page.getByRole('button', { name: route, exact: true }).click();
       const frames: string[] = [];
-      for (const time of ['0', '0.35', '0.4']) {
+      for (const time of ['0', '1.6', '1.8']) {
         await page.getByLabel('Playback position', { exact: true }).fill(time);
         await expect(page.getByLabel('Playback position', { exact: true })).toHaveValue(time);
         await page.waitForTimeout(150);

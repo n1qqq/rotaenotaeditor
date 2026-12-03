@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { drawSymbol, noteColours } from '../core/assets';
+import { drawSymbol, mappingSymbolWidth, noteColours } from '../core/assets';
 import { numeric, snap, sub, type Beat } from '../core/beat';
 import { groups, kinds, type Note } from '../core/chart';
 import { Editor, relocate, toggleSelection, type Snapshot } from '../core/editor';
@@ -392,8 +392,15 @@ export function Timeline(props: Props) {
             ctx.fillRect(60 + lane * g.lane + 3, p.y - 17, g.lane - 6, 34);
             ctx.strokeRect(60 + lane * g.lane + 3, p.y - 17, g.lane - 6, 34);
           }
+          const widths = group.slice(0, count).map((n) => mappingSymbolWidth(n, size)),
+            gap = widths[0] * 0.75,
+            offsets = widths.map((_, i) => (i - (count - 1) / 2) * gap),
+            left = Math.min(...widths.map((w, i) => offsets[i] - w / 2)),
+            right = Math.max(...widths.map((w, i) => offsets[i] + w / 2)),
+            centre = (left + right) / 2,
+            fit = right > left ? Math.min(1, (g.lane - 6) / (right - left)) : 1;
           for (let i = count - 1; i >= 0; i--)
-            drawSymbol(ctx, group[i], p.x + (i - (count - 1) / 2) * size * 0.75, p.y, size);
+            drawSymbol(ctx, group[i], p.x + (offsets[i] - centre) * fit, p.y, widths[i] * fit);
           if (group.length > 2) {
             ctx.fillStyle = '#a9b8ca';
             ctx.font = '9px ui-monospace, monospace';
@@ -426,7 +433,15 @@ export function Timeline(props: Props) {
             size: 'small',
             direction: 'cw',
           } as Note;
-          drawSymbol(ctx, ghost, p.x + (existing ? size * 0.375 : 0), p.y, size, 0.35);
+          const ghostWidth = mappingSymbolWidth(ghost, size);
+          drawSymbol(
+            ctx,
+            ghost,
+            p.x + (existing ? mappingSymbolWidth(existing[0], size) * 0.375 : 0),
+            p.y,
+            ghostWidth,
+            0.35,
+          );
         }
         ctx.strokeStyle = '#61dfd2';
         ctx.beginPath();

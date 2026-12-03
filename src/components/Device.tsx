@@ -3,7 +3,7 @@ import { asset, noteAsset, sprite } from '../core/assets';
 import { numeric } from '../core/beat';
 import type { Chart } from '../core/chart';
 import type { Preferences } from '../core/preferences';
-import { noteProjection, noteSizeScale } from '../core/projection';
+import { noteOpacity, noteProjection, noteSizeScale } from '../core/projection';
 import { spawnTime, Timing, totals } from '../core/timing';
 import type { Transport } from '../core/transport';
 import type { Translate } from '../i18n';
@@ -134,7 +134,11 @@ export function Device({
       }
       if (panel?.w) {
         const dh = (w * panel.image.height) / panel.image.width;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.5;
         ctx.drawImage(panel.image, 0, (h - dh) / 2, w, dh);
+        ctx.restore();
       }
       const time = transport.current(),
         currentBeat = timing.beat(time),
@@ -151,6 +155,7 @@ export function Device({
         const s = sprite(noteAsset(n));
         if (!s?.w) continue;
         ctx.save();
+        ctx.globalAlpha = noteOpacity(time, start);
         if (n.kind === 'rotate') {
           const scale = (radius * q) / 735;
           ctx.drawImage(
@@ -167,7 +172,13 @@ export function Device({
               0.045 *
               noteSizeScale(prefs.size) *
               q *
-              (n.kind === 'catch' ? 0.65 : n.kind === 'slide' && n.size === 'large' ? 1.4 : 1);
+              (n.kind === 'catch'
+                ? 0.65
+                : n.kind === 'slide'
+                  ? n.size === 'large'
+                    ? 1.4 * 0.75
+                    : 0.5
+                  : 1);
           ctx.translate(w / 2 + Math.cos(angle) * radius * q, h / 2 + Math.sin(angle) * radius * q);
           ctx.rotate(angle);
           ctx.scale(radialStretch, 1);

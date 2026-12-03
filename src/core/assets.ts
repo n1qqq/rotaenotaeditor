@@ -81,3 +81,12 @@ export function drawSymbol(
   );
   ctx.restore();
 }
+
+// Five-track editor only: one source-pixel scale preserves the original artwork sizes.
+// Minimap and toolbar icons deliberately retain their existing sizing.
+export function mappingSymbolWidth(n: Note, tapWidth: number) {
+  if (n.kind === 'rotate') return tapWidth * 1.5;
+  const reference = sprite(asset('notes/Tap')),
+    s = sprite(noteAsset(n));
+  return reference?.h && s?.h ? (tapWidth * s.h) / reference.h : 0;
+}

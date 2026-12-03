@@ -1,9 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { noteLeadBeats, noteProjection, noteSizeScale } from '../src/core/projection';
+import {
+  effectiveNoteSpeed,
+  noteLeadBeats,
+  noteOpacity,
+  noteProjection,
+  noteSizeScale,
+} from '../src/core/projection';
 import { spawnTime, Timing } from '../src/core/timing';
 
 describe('device projection calibration', () => {
   const timing = new Timing([{ beat: '0', bpm: 120 }]);
+
+  it('expands the speed endpoints smoothly while preserving speed four', () => {
+    expect(effectiveNoteSpeed(1)).toBe(4 / 4);
+    expect(effectiveNoteSpeed(8)).toBe(32 * 2);
+    expect(effectiveNoteSpeed(4)).toBe(16);
+    expect(effectiveNoteSpeed(3.5)).toBe(12.25);
+    for (let speed = 1; speed < 8; speed += 0.25)
+      expect(effectiveNoteSpeed(speed + 0.25)).toBeGreaterThan(effectiveNoteSpeed(speed));
+  });
+
+  it('fades from transparent to opaque over 300 ms of chart time, including seeks', () => {
+    expect(noteOpacity(-2, -1.75)).toBe(0);
+    expect(noteOpacity(-1.75, -1.75)).toBe(0);
+    expect(noteOpacity(-1.6, -1.75)).toBeCloseTo(0.5);
+    expect(noteOpacity(-1.45, -1.75)).toBeCloseTo(1);
+    expect(noteOpacity(20, -1.75)).toBe(1);
+    expect(noteOpacity(-1.6, -1.75)).toBeCloseTo(0.5);
+  });
 
   it('reveals farther parts of the same path when distance increases', () => {
     const near = spawnTime(8, timing, 4, 1),
@@ -17,7 +41,7 @@ describe('device projection calibration', () => {
     expect(noteProjection(8, 9, 4)).toEqual({ scale: 1, radialStretch: 2 });
   });
 
-  it('traverses the previous default-distance path in half the time', () => {
+  it('preserves the calibrated speed-four trajectory and extended visibility horizon', () => {
     const hit = timing.seconds(8),
       oldLeadSeconds = ((5 * 4) / (4 * 2)) * 0.5;
     for (const oldProgress of [0, 0.25, 0.5, 0.75, 1]) {
@@ -27,7 +51,7 @@ describe('device projection calibration', () => {
       expect(projected.radialStretch).toBeCloseTo(1 + oldProgress);
     }
     expect(noteLeadBeats(4, 5)).toBe(1.875);
-    // New 4 matches previous 8 for motion; the visibility horizon grows by 50%.
+    // Speed 4 and its existing extended visibility horizon remain unchanged.
     const previousLeadAtEight = (10 * 4) / (8 * 2);
     expect(noteLeadBeats(4, 10)).toBe(previousLeadAtEight * 1.5);
   });
