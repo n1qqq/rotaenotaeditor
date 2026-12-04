@@ -106,6 +106,64 @@ test('direct drag never adds, copy retains lane, occupied paste is atomic', asyn
   expect((await chart(page)).notes).toHaveLength(3);
   expect((await chart(page)).notes[2]).toMatchObject({ kind: 'tap', beat: '4' });
 });
+test('optional absolute grid snapping preserves group spacing and clipboard rhythm', async ({
+  page,
+}) => {
+  await setup(page, [note('a', 'tap', '1/2', 0), note('b', 'flick', '3/4', 1)]);
+  const toggle = page.getByRole('button', { name: 'Mapping tools', exact: true });
+  await toggle.hover();
+  await page.getByLabel('Automatically reveal toolbar').uncheck();
+  await page.getByLabel(/^Grid subdivision/).selectOption('3');
+  await expect(page.getByLabel('Auto-snap to grid', { exact: true })).not.toBeChecked();
+  await toggle.click();
+  async function dragHalfBeat() {
+    const start = await position(page, 0, 0.5),
+      end = await position(page, 0, 5 / 6);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 4 });
+    await page.mouse.up();
+  }
+  const at = async (id: string) =>
+    (await chart(page)).notes.find((n: { id: string }) => n.id === id).beat;
+  await dragHalfBeat();
+  expect(await at('a')).toBe('5/6');
+  await page.keyboard.press('Control+z');
+  expect(await at('a')).toBe('1/2');
+
+  await toggle.click();
+  await page.getByLabel('Auto-snap to grid', { exact: true }).check();
+  expect(await at('a')).toBe('1/2');
+  await toggle.click();
+  await dragHalfBeat();
+  expect(await at('a')).toBe('1');
+  expect(await at('b')).toBe('3/4');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+a');
+  await dragHalfBeat();
+  expect(await at('a')).toBe('1');
+  expect(await at('b')).toBe('5/4');
+  await page.keyboard.press('Control+c');
+  const paste = await position(page, 2, 2);
+  await page.mouse.move(paste.x, paste.y);
+  await page.keyboard.press('Control+v');
+  expect((await chart(page)).notes.slice(2).map((n: { beat: string }) => n.beat)).toEqual([
+    '2',
+    '9/4',
+  ]);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  expect(await at('a')).toBe('1/2');
+  expect(await at('b')).toBe('3/4');
+
+  // A new tab restores preferences without this test page's seeding script.
+  const restored = await page.context().newPage();
+  await restored.goto('/#mapping');
+  await restored.getByRole('button', { name: 'Mapping tools', exact: true }).click();
+  await expect(restored.getByLabel('Auto-snap to grid', { exact: true })).toBeChecked();
+  await restored.close();
+});
+
 test('delete double-click restores temporary deletion without damaging redo', async ({ page }) => {
   await setup(page, [note('a', 'tap', '1', 0)]);
   await page.keyboard.press('4');

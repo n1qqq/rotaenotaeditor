@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { drawSymbol, mappingSymbolWidth, noteColours } from '../core/assets';
-import { numeric, snap, sub, type Beat } from '../core/beat';
+import { dragDelta, numeric, snap, type Beat } from '../core/beat';
 import { groups, kinds, type Note } from '../core/chart';
 import { Editor, relocate, toggleSelection, type Snapshot } from '../core/editor';
 import { Timing } from '../core/timing';
@@ -17,6 +17,7 @@ interface Props {
   tool: Tool;
   setTool: (tool: Tool) => void;
   division: number;
+  autoSnap: boolean;
   zoom: number;
   merge: boolean;
   hover: MutableRefObject<Hover | null>;
@@ -195,7 +196,12 @@ export function Timeline(props: Props) {
         return;
       }
       const ids = g.base.selected.includes(g.hit[0].id) ? g.base.selected : g.hit.map((n) => n.id);
-      const delta = snap((g.start.y - g.end.y) / pr.zoom, pr.division);
+      const delta = dragDelta(
+        g.hit[0].beat,
+        (g.start.y - g.end.y) / pr.zoom,
+        pr.division,
+        pr.autoSnap,
+      );
       if (delta === '0') {
         pr.editor.preview(g.base.chart, ids);
         g.invalid = false;

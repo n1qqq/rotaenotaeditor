@@ -370,6 +370,7 @@ export default function App() {
                 tool={tool}
                 setTool={setTool}
                 division={division}
+                autoSnap={prefs.autoSnap}
                 zoom={zoom}
                 merge={prefs.merge}
                 hover={hover}
@@ -431,6 +432,14 @@ export default function App() {
                           </option>
                         ))}
                       </select>
+                    </label>
+                    <label className="check" title={t('autoSnapHint')}>
+                      <input
+                        type="checkbox"
+                        checked={prefs.autoSnap}
+                        onChange={(e) => pref('autoSnap', e.target.checked)}
+                      />
+                      {t('autoSnap')}
                     </label>
                     <label>
                       {t('zoom')}

@@ -62,6 +62,10 @@ export function numeric(a: Beat): number {
 export function snap(n: number, division: number): Beat {
   return fraction(BigInt(Math.round(n * division)), BigInt(division));
 }
+/** Snap either the grabbed note's destination or just the movement increment. */
+export function dragDelta(anchor: Beat, offset: number, division: number, autoSnap: boolean): Beat {
+  return autoSnap ? sub(snap(numeric(anchor) + offset, division), anchor) : snap(offset, division);
+}
 /** Game text uses decimals; preserve terminating fractions, approximate others to 15 places. */
 export function decimal(a: Beat): string {
   let [n, d] = parts(a);

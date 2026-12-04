@@ -5,7 +5,7 @@ import en from '../src/locales/controls.en.json';
 import { readFileSync } from 'node:fs';
 describe('settings and gesture reference', () => {
   it('defaults to integer size five and the new scroll direction', () => {
-    expect(defaults()).toMatchObject({ size: 5, reverseScroll: false });
+    expect(defaults()).toMatchObject({ size: 5, reverseScroll: false, autoSnap: false });
   });
   it('rejects malformed and fractional integer inputs, and clamps valid numbers', () => {
     for (const value of ['', 'abc', '2x', '1e3', 'Infinity', 'NaN', '1 2'])

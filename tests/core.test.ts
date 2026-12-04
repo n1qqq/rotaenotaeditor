@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { add, beat, compare, decimal, snap } from '../src/core/beat';
+import { add, beat, compare, decimal, dragDelta, snap } from '../src/core/beat';
 import {
   emptyChart,
   groups,
@@ -13,6 +13,13 @@ import { spawnTime, Timing, totals } from '../src/core/timing';
 import en from '../src/locales/en.json';
 import zh from '../src/locales/zh-CN.json';
 describe('exact beats and game format', () => {
+  it('optionally snaps the absolute drag destination instead of the movement increment', () => {
+    expect(add('1/2', dragDelta('1/2', 1 / 3, 3, false))).toBe('5/6');
+    expect(add('1/2', dragDelta('1/2', 1 / 3, 3, true))).toBe('1');
+    expect(add('1/2', dragDelta('1/2', -0.1, 3, true))).toBe('1/3');
+    expect(add('1/2', dragDelta('1/2', 0.1, 3, true))).toBe('2/3');
+    expect(add('1/2', dragDelta('1/2', -0.1, 3, false))).toBe('1/2');
+  });
   it('canonicalizes decimals, exponents and triplets without merging distinct beats', () => {
     expect(beat('8.25')).toBe('33/4');
     expect(add(beat('1/3'), beat('2/3'))).toBe('1');

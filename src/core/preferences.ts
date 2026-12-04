@@ -7,6 +7,7 @@ export interface Preferences {
   size: number;
   ratio: '20:9' | '16:10' | '4:3';
   autoReveal: boolean;
+  autoSnap: boolean;
   merge: boolean;
   volume: number;
   rate: number;
@@ -23,6 +24,7 @@ export function defaults(): Preferences {
     size: 5,
     ratio: '16:10',
     autoReveal: true,
+    autoSnap: false,
     merge: false,
     volume: 0.7,
     rate: 1,
@@ -50,6 +52,7 @@ export function readPreferences(): Preferences {
     if (['en', 'zh-CN'].includes(stored.language)) result.language = stored.language;
     if (['20:9', '16:10', '4:3'].includes(stored.ratio)) result.ratio = stored.ratio;
     if (typeof stored.autoReveal === 'boolean') result.autoReveal = stored.autoReveal;
+    if (typeof stored.autoSnap === 'boolean') result.autoSnap = stored.autoSnap;
     if (typeof stored.merge === 'boolean') result.merge = stored.merge;
     if (typeof stored.reverseScroll === 'boolean') result.reverseScroll = stored.reverseScroll;
     result.size = Math.round(result.size);

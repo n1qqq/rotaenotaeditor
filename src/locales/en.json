@@ -61,6 +61,8 @@
   "toolbar": "Mapping tools",
   "autoReveal": "Automatically reveal toolbar",
   "grid": "Grid subdivision",
+  "autoSnap": "Auto-snap to grid",
+  "autoSnapHint": "Snap the grabbed note to a grid line when moving. Off: move in grid-sized increments. Group movement and pasting always preserve relative beat spacing.",
   "zoom": "Track zoom",
   "navZoom": "Navigation span (beats)",
   "language": "Language",

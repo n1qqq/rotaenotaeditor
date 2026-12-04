@@ -100,7 +100,7 @@
       ["Right-click empty space", "Do nothing; keep the selection."],
       [
         "Left-click empty track space without Ctrl",
-        "Clear the selection; `3–7` adds, `1` and `0` leave the document unchanged."
+        "Clear the selection; 3–7 adds one note, 1 and 0 add nothing."
       ],
       ["Left-click empty space in the device preview", "Clear the selection."],
       ["Interact with right-side toolbar controls", "A normal click does not clear the selection."]
