@@ -156,7 +156,7 @@ export function Device({
         if (!s?.w) continue;
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.75 * noteOpacity(time, start);
+        ctx.globalAlpha = noteOpacity(time, start);
         if (n.kind === 'rotate') {
           const scale = (radius * q) / 735;
           ctx.drawImage(
@@ -177,8 +177,8 @@ export function Device({
                 ? 0.65
                 : n.kind === 'slide'
                   ? n.size === 'large'
-                    ? 1.4 * 0.75 * (2 / 3)
-                    : 0.5
+                    ? 1.4 * 0.75 * (2 / 3) * 1.2
+                    : 0.5 * 1.2
                   : 1);
           ctx.translate(w / 2 + Math.cos(angle) * radius * q, h / 2 + Math.sin(angle) * radius * q);
           ctx.rotate(angle);

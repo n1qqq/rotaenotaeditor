@@ -62,6 +62,17 @@ export function numeric(a: Beat): number {
 export function snap(n: number, division: number): Beat {
   return fraction(BigInt(Math.round(n * division)), BigInt(division));
 }
+/** Keep the editing grid fine while limiting visible subdivisions to eight. */
+export function visibleDivision(division: number): number {
+  return [8, 6, 4, 3, 2, 1].find((d) => division % d === 0)!;
+}
+/** Display beats without reducing the active grid denominator; retain off-grid hits exactly. */
+export function gridFraction(at: Beat, division: number): string {
+  const [n, d] = parts(at),
+    grid = BigInt(division),
+    denominator = (d * grid) / gcd(d, grid);
+  return `${n * (denominator / d)}/${denominator}`;
+}
 /** Snap either the grabbed note's destination or just the movement increment. */
 export function dragDelta(anchor: Beat, offset: number, division: number, autoSnap: boolean): Beat {
   return autoSnap ? sub(snap(numeric(anchor) + offset, division), anchor) : snap(offset, division);

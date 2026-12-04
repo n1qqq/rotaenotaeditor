@@ -106,6 +106,57 @@ test('direct drag never adds, copy retains lane, occupied paste is atomic', asyn
   expect((await chart(page)).notes).toHaveLength(3);
   expect((await chart(page)).notes[2]).toMatchObject({ kind: 'tap', beat: '4' });
 });
+test('fine grid placement ignores nearby notes and cursor readout survives leaving tracks', async ({
+  page,
+}) => {
+  await setup(page, [note('a', 'tap', '1/2', 0)]);
+  await expect(page.getByTestId('cursor-time')).toHaveText('00:00.000');
+  await expect(page.getByTestId('cursor-beat')).toHaveText('0/1');
+  const toggle = page.getByRole('button', { name: 'Mapping tools', exact: true });
+  await toggle.hover();
+  await page.getByLabel('Automatically reveal toolbar').uncheck();
+  const grid = page.getByLabel(/^Grid subdivision/);
+  await expect(grid.locator('option')).toHaveText([
+    '1 / 1',
+    '1 / 2',
+    '1 / 3',
+    '1 / 4',
+    '1 / 6',
+    '1 / 8',
+    '1 / 12',
+    '1 / 16',
+    '1 / 18',
+    '1 / 24',
+    '1 / 32',
+    '1 / 48',
+  ]);
+  await grid.selectOption('48');
+  await toggle.click();
+  const near = await position(page, 0, 9 / 16);
+  await page.mouse.move(near.x, near.y);
+  await expect(page.getByTestId('cursor-beat')).toHaveText('24/48');
+  await page.keyboard.press('0');
+  await expect(page.getByTestId('cursor-beat')).toHaveText('24/48');
+  await page.keyboard.press('3');
+  await expect(page.getByTestId('cursor-beat')).toHaveText('27/48');
+  await expect(page.getByTestId('cursor-time')).toHaveText('00:00.281');
+  await clickAt(page, 0, 9 / 16);
+  expect((await chart(page)).notes.map((n: { beat: string }) => n.beat)).toEqual(['1/2', '9/16']);
+  const threeQuarters = await position(page, 2, 0.75);
+  await page.mouse.move(threeQuarters.x, threeQuarters.y);
+  await expect(page.getByTestId('cursor-beat')).toHaveText('36/48');
+  await expect(page.getByTestId('cursor-time')).toHaveText('00:00.375');
+  await toggle.click();
+  await grid.selectOption('18');
+  await expect(page.getByTestId('cursor-beat')).toHaveText('36/48');
+  await toggle.click();
+  await clickAt(page, 1, 5 / 18);
+  expect((await chart(page)).notes.at(-1)).toMatchObject({ kind: 'flick', beat: '5/18' });
+  await expect(page.getByTestId('cursor-beat')).toHaveText('5/18');
+  await page.getByTestId('device').hover();
+  await expect(page.getByTestId('cursor-beat')).toHaveText('5/18');
+});
+
 test('optional absolute grid snapping preserves group spacing and clipboard rhythm', async ({
   page,
 }) => {

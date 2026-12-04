@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { add, beat, compare, decimal, dragDelta, snap } from '../src/core/beat';
+import {
+  add,
+  beat,
+  compare,
+  decimal,
+  dragDelta,
+  gridFraction,
+  snap,
+  visibleDivision,
+} from '../src/core/beat';
 import {
   emptyChart,
   groups,
@@ -13,6 +22,16 @@ import { spawnTime, Timing, totals } from '../src/core/timing';
 import en from '../src/locales/en.json';
 import zh from '../src/locales/zh-CN.json';
 describe('exact beats and game format', () => {
+  it('limits visible lines without reducing editing precision or cursor fractions', () => {
+    expect([1, 2, 3, 4, 6, 8, 12, 16, 18, 24, 32, 48].map(visibleDivision)).toEqual([
+      1, 2, 3, 4, 6, 8, 6, 8, 6, 8, 8, 8,
+    ]);
+    expect(gridFraction(snap(0.75, 48), 48)).toBe('36/48');
+    expect(gridFraction(snap(1.75, 48), 48)).toBe('84/48');
+    expect(gridFraction(snap(0, 48), 48)).toBe('0/48');
+    expect(gridFraction('1/2', 3)).toBe('3/6');
+    expect(snap(13 / 24, 24)).toBe('13/24');
+  });
   it('optionally snaps the absolute drag destination instead of the movement increment', () => {
     expect(add('1/2', dragDelta('1/2', 1 / 3, 3, false))).toBe('5/6');
     expect(add('1/2', dragDelta('1/2', 1 / 3, 3, true))).toBe('1');

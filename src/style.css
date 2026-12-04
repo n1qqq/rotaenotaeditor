@@ -290,6 +290,17 @@ main {
   border-radius: 50%;
   background: var(--accent);
 }
+.preview-counts,
+.cursor-position {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cursor-position {
+  text-align: right;
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
 .spacer {
   flex: 1;
 }

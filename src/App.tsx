@@ -103,6 +103,7 @@ export default function App() {
     [background, setBackground] = useState<string>(),
     [audioName, setAudioName] = useState('');
   const [audioRevision, setAudioRevision] = useState(0);
+  const [cursor, setCursor] = useState({ time: '00:00.000', beat: '0/1' });
   const hover = useRef<Hover | null>(null),
     t = translator(prefs.language),
     chart = editor.chart;
@@ -357,6 +358,7 @@ export default function App() {
         {route === 'mapping' && (
           <div className="mapping-layout">
             <Preview
+              cursor={cursor}
               editor={editor}
               transport={transport}
               prefs={prefs}
@@ -374,6 +376,11 @@ export default function App() {
                 zoom={zoom}
                 merge={prefs.merge}
                 hover={hover}
+                cursor={(time, beat) =>
+                  setCursor((previous) =>
+                    previous.time === time && previous.beat === beat ? previous : { time, beat },
+                  )
+                }
                 edit={(ids) => openNotes('edit', ids)}
                 remove={(ids) => openNotes('delete', ids)}
                 fail={fail}
@@ -426,7 +433,7 @@ export default function App() {
                     <label>
                       {t('grid')}
                       <select value={division} onChange={(e) => setDivision(+e.target.value)}>
-                        {[1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48].map((n) => (
+                        {[1, 2, 3, 4, 6, 8, 12, 16, 18, 24, 32, 48].map((n) => (
                           <option key={n} value={n}>
                             1 / {n}
                           </option>
@@ -800,12 +807,14 @@ function FileButton({
   );
 }
 function Preview({
+  cursor,
   editor,
   transport,
   prefs,
   background,
   t,
 }: {
+  cursor: { time: string; beat: string };
   editor: Editor;
   transport: Transport;
   prefs: Preferences;
@@ -837,10 +846,19 @@ function Preview({
         />
       </div>
       <div className="preview-status">
-        <span className="status-dot" />
-        {t('selected')} <strong data-testid="selected-count">{editor.selected.length}</strong>
+        <div className="preview-counts">
+          <span>
+            {t('selected')} <strong data-testid="selected-count">{editor.selected.length}</strong>
+          </span>
+          <span>
+            {editor.chart.notes.length} {t('notes')}
+          </span>
+        </div>
         <span className="spacer" />
-        {editor.chart.notes.length} {t('notes')}
+        <div className="cursor-position">
+          <span data-testid="cursor-time">{cursor.time}</span>
+          <span data-testid="cursor-beat">{cursor.beat}</span>
+        </div>
       </div>
     </section>
   );

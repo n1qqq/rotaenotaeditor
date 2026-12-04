@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { drawSymbol, mappingSymbolWidth, noteColours } from '../core/assets';
-import { dragDelta, numeric, snap, type Beat } from '../core/beat';
+import { dragDelta, gridFraction, numeric, snap, visibleDivision, type Beat } from '../core/beat';
 import { groups, kinds, type Note } from '../core/chart';
 import { Editor, relocate, toggleSelection, type Snapshot } from '../core/editor';
 import { Timing } from '../core/timing';
@@ -21,6 +21,7 @@ interface Props {
   zoom: number;
   merge: boolean;
   hover: MutableRefObject<Hover | null>;
+  cursor: (time: string, beat: string) => void;
   edit: (ids: string[]) => void;
   remove: (ids: string[]) => void;
   fail: () => void;
@@ -96,13 +97,22 @@ export function Timeline(props: Props) {
           .filter(
             (group) =>
               kinds.indexOf(group[0].kind) === lane &&
-              Math.abs(pos(group[0].beat, lane).y - p.y) < 14,
+              (latest.current.tool === 0 || latest.current.tool === 1
+                ? Math.abs(pos(group[0].beat, lane).y - p.y) < 14
+                : group[0].beat === at),
           )
           .sort(
             (a, b) =>
               Math.abs(pos(a[0].beat, lane).y - p.y) - Math.abs(pos(b[0].beat, lane).y - p.y),
           )[0] || [];
       return { lane, at: hit[0]?.beat ?? at, hit };
+    }
+    function reportCursor(tg: ReturnType<typeof target>) {
+      if (tg)
+        latest.current.cursor(
+          formatTime(timing().seconds(numeric(tg.at))),
+          gridFraction(tg.at, latest.current.division),
+        );
     }
     function settle() {
       if (pending) {
@@ -181,6 +191,7 @@ export function Timeline(props: Props) {
       const pr = latest.current,
         tg = target(mouse);
       pr.hover.current = tg ? { lane: tg.lane, beat: tg.at } : null;
+      reportCursor(tg);
       if (!gesture) return;
       const g = gesture;
       g.end = mouse;
@@ -343,7 +354,8 @@ export function Timeline(props: Props) {
           base = gesture?.origin ?? clock.beat(time),
           bottom = base - 56 / pr.zoom,
           top = base + (height - 56) / pr.zoom;
-        const step = 1 / pr.division;
+        const displayedDivision = visibleDivision(pr.division),
+          step = 1 / displayedDivision;
         for (let i = Math.ceil(Math.max(0, bottom) / step); i <= Math.floor(top / step); i++) {
           const b = i * step,
             y = height - 56 - (b - base) * pr.zoom,
@@ -353,7 +365,7 @@ export function Timeline(props: Props) {
           ctx.moveTo(60, y);
           ctx.lineTo(width - 52, y);
           ctx.stroke();
-          if (whole || pr.zoom / pr.division >= 25) {
+          if (whole || pr.zoom / displayedDivision >= 25) {
             ctx.font = '10px ui-monospace, monospace';
             ctx.fillStyle = whole ? '#a6b6ca' : '#62748b';
             ctx.textAlign = 'right';
@@ -378,7 +390,10 @@ export function Timeline(props: Props) {
         const deletion =
           gesture && (gesture.button === 2 || gesture.tool === 0) ? new Set(hits(gesture)) : null;
         const hover = mouse && !gesture ? target(mouse) : null;
-        if (!gesture) pr.hover.current = hover ? { lane: hover.lane, beat: hover.at } : null;
+        if (!gesture) {
+          pr.hover.current = hover ? { lane: hover.lane, beat: hover.at } : null;
+          reportCursor(hover);
+        }
         for (const group of all) {
           const lane = kinds.indexOf(group[0].kind),
             p = pos(group[0].beat, lane, base),

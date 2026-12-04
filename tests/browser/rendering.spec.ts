@@ -94,7 +94,7 @@ test('source icon proportions stay local to Mapping; devices fade and blend thei
       await expect
         .poll(async () => {
           const notes = (await calls(device)).filter((c) => c.name !== 'Panel.png');
-          return notes.length === 6 && notes.every((c) => Math.abs(c.alpha - alpha * 0.75) < 0.001);
+          return notes.length === 6 && notes.every((c) => Math.abs(c.alpha - alpha) < 0.001);
         })
         .toBe(true);
     }
@@ -104,8 +104,8 @@ test('source icon proportions stay local to Mapping; devices fade and blend thei
       small = frame.find((c) => c.name === 'Slide_Small.png')!,
       large = frame.find((c) => c.name === 'Slide_Large.png')!;
     expect(panel).toMatchObject({ alpha: 0.5, blend: 'screen' });
-    expect(small.width / normal.width).toBeCloseTo(0.5);
-    expect(large.width / normal.width).toBeCloseTo(0.7);
+    expect(small.width / normal.width).toBeCloseTo(0.6);
+    expect(large.width / normal.width).toBeCloseTo(0.84);
     for (const note of frame.filter((c) => c.name !== 'Panel.png'))
       expect(note.blend).toBe('screen');
   }
