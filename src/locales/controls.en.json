@@ -7,16 +7,16 @@
         "Note tools `3–7`: double-click",
         "Add exactly two",
         "Edit the original group; add nothing",
-        "Edit every original member; add nothing"
+        "Edit every original note; add nothing"
       ],
       [
         "None `1`: double-click",
         "Seek 10 ms before the pointed time",
         "Edit group properties",
-        "Edit all group members"
+        "Edit all group notes"
       ],
-      ["Any tool: right-click", "No action", "Delete directly", "Open the member deletion dialog"],
-      ["Delete `0`: left-click", "No action", "Delete directly", "Open the member deletion dialog"],
+      ["Any tool: right-click", "No action", "Delete directly", "Open the note deletion dialog"],
+      ["Delete `0`: left-click", "No action", "Delete directly", "Open the note deletion dialog"],
       [
         "Delete `0`: double-click",
         "No deletion target",
@@ -60,7 +60,7 @@
     "rows": [
       [
         "`1`: left-click a selected instance",
-        "Keep the selection; add or delete nothing. Use Ctrl to toggle membership."
+        "Keep the selection; add or delete nothing. Use Ctrl to toggle note selection."
       ],
       [
         "`3–7`: left-click a selected instance",
@@ -72,15 +72,15 @@
       ],
       [
         "Right-click an unselected group",
-        "Clear the selection, then delete a single member directly or open the deletion dialog for multiple members."
+        "Clear the selection, then delete a single note directly or open the deletion dialog for multiple notes."
       ],
       [
         "`1`, `3–7`: Ctrl + left-click an unselected group",
-        "Add every member of this group to the selection."
+        "Add every note of this group to the selection."
       ],
       [
         "`1`, `3–7`: Ctrl + left-click a selected group",
-        "Remove every member of this group from the selection."
+        "Remove every note of this group from the selection."
       ],
       [
         "`1`, `3–7`: Ctrl + left-click empty space without dragging",
@@ -93,14 +93,14 @@
       ["Ctrl+C", "Copy every attribute of selected notes into an independent clipboard snapshot."],
       [
         "Right-click a selected instance, or `0` left-click a selected instance",
-        "Delete the entire selection at once, without a per-member deletion dialog."
+        "Delete the entire selection at once, without a per-note deletion dialog."
       ],
       ["`1`, `3–7`: double-click without dragging", "Open properties for the entire selection."],
       ["`0`: double-click without dragging", "Open the deletion dialog for the entire selection."],
       ["Right-click empty space", "Do nothing; keep the selection."],
       [
         "Left-click empty track space without Ctrl",
-        "Clear the selection; 3–7 adds one note, 1 and 0 add nothing."
+        "Clear the selection; 3–7 adds one note, 1 and 0 add nothing"
       ],
       ["Left-click empty space in the device preview", "Clear the selection."],
       ["Interact with right-side toolbar controls", "A normal click does not clear the selection."]

@@ -408,10 +408,13 @@ export function Timeline(props: Props) {
           for (let i = count - 1; i >= 0; i--)
             drawSymbol(ctx, group[i], p.x + (offsets[i] - centre) * fit, p.y, widths[i] * fit);
           if (group.length > 2) {
+            ctx.save();
             ctx.fillStyle = '#a9b8ca';
             ctx.font = '9px ui-monospace, monospace';
             ctx.textAlign = 'right';
-            ctx.fillText(String(group.length), 60 + (lane + 1) * g.lane - 5, p.y + 26);
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(group.length), 60 + (lane + 1) * g.lane - 5, p.y);
+            ctx.restore();
           }
         }
         if (selected.size && minX < Infinity) {
