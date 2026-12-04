@@ -66,12 +66,12 @@ export function snap(n: number, division: number): Beat {
 export function visibleDivision(division: number): number {
   return [8, 6, 4, 3, 2, 1].find((d) => division % d === 0)!;
 }
-/** Display beats without reducing the active grid denominator; retain off-grid hits exactly. */
+/** Display the fractional part of a beat without reducing the grid denominator. */
 export function gridFraction(at: Beat, division: number): string {
   const [n, d] = parts(at),
     grid = BigInt(division),
     denominator = (d * grid) / gcd(d, grid);
-  return `${n * (denominator / d)}/${denominator}`;
+  return `${(((n % d) + d) % d) * (denominator / d)}/${denominator}`;
 }
 /** Snap either the grabbed note's destination or just the movement increment. */
 export function dragDelta(anchor: Beat, offset: number, division: number, autoSnap: boolean): Beat {

@@ -27,7 +27,9 @@ describe('exact beats and game format', () => {
       1, 2, 3, 4, 6, 8, 6, 8, 6, 8, 8, 8,
     ]);
     expect(gridFraction(snap(0.75, 48), 48)).toBe('36/48');
-    expect(gridFraction(snap(1.75, 48), 48)).toBe('84/48');
+    expect(gridFraction(snap(1.75, 48), 48)).toBe('36/48');
+    expect(gridFraction('4/3', 6)).toBe('2/6');
+    expect(gridFraction('8', 6)).toBe('0/6');
     expect(gridFraction(snap(0, 48), 48)).toBe('0/48');
     expect(gridFraction('1/2', 3)).toBe('3/6');
     expect(snap(13 / 24, 24)).toBe('13/24');

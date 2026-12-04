@@ -672,11 +672,14 @@ kbd {
 }
 .bpm-chain {
   position: relative;
-  font-size: 17px;
+  font-size: 27px;
   line-height: 28px;
   color: var(--accent);
   margin-top: 12px;
   overflow-wrap: anywhere;
+}
+.bpm-unit {
+  font-size: 17px;
 }
 .bpm-measure {
   position: absolute;

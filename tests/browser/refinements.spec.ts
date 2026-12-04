@@ -161,6 +161,8 @@ test('BPM chain truncates to two lines and help tables render in both languages'
     buffer: Buffer.from(JSON.stringify({ version: 1, chart })),
   });
   const chain = page.getByTestId('bpm-chain');
+  await expect(chain.locator('.bpm-values').first()).toHaveCSS('font-size', '27px');
+  await expect(chain.locator('.bpm-unit').first()).toHaveCSS('font-size', '17px');
   await expect(chain.locator('span').first()).toHaveText(/ → … BPM$/);
   expect((await chain.boundingBox())!.height).toBeLessThanOrEqual(56);
   await expect(chain).toHaveAttribute('title', / → 133 BPM$/);

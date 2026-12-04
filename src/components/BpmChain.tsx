@@ -12,12 +12,13 @@ export function BpmChain({ tempos }: { tempos: Tempo[] }) {
   const full = values.join(' → ') + ' BPM',
     ref = useRef<HTMLDivElement>(null),
     measure = useRef<HTMLSpanElement>(null),
+    measureValues = useRef<HTMLSpanElement>(null),
     [text, setText] = useState(full);
   useLayoutEffect(() => {
     const fit = () => {
       const el = measure.current!;
       const limit = parseFloat(getComputedStyle(el).lineHeight) * 2 + 0.5;
-      el.textContent = full;
+      measureValues.current!.textContent = full.slice(0, -4);
       if (el.getBoundingClientRect().height <= limit) {
         setText(full);
         return;
@@ -26,7 +27,7 @@ export function BpmChain({ tempos }: { tempos: Tempo[] }) {
         hi = values.length;
       while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2);
-        el.textContent = values.slice(0, mid).join(' → ') + ' → … BPM';
+        measureValues.current!.textContent = values.slice(0, mid).join(' → ') + ' → …';
         if (el.getBoundingClientRect().height <= limit) lo = mid;
         else hi = mid - 1;
       }
@@ -44,8 +45,14 @@ export function BpmChain({ tempos }: { tempos: Tempo[] }) {
       data-testid="bpm-chain"
       title={text !== full ? full : undefined}
     >
-      <span>{text}</span>
-      <span ref={measure} aria-hidden="true" className="bpm-measure" />
+      <span>
+        <span className="bpm-values">{text.slice(0, -4)}</span>
+        <span className="bpm-unit"> BPM</span>
+      </span>
+      <span ref={measure} aria-hidden="true" className="bpm-measure">
+        <span ref={measureValues} className="bpm-values" />
+        <span className="bpm-unit"> BPM</span>
+      </span>
     </div>
   );
 }
