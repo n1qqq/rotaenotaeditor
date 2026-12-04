@@ -164,6 +164,49 @@ test('optional absolute grid snapping preserves group spacing and clipboard rhyt
   await restored.close();
 });
 
+for (const tool of [1, 3, 0]) {
+  test(`double-click targets selected notes or the hit group with tool ${tool}`, async ({
+    page,
+  }) => {
+    await setup(page, [
+      note('a', 'tap', '1', 0),
+      note('b', 'flick', '2', 1),
+      note('c', 'catch', '3', 2),
+    ]);
+    await clickAt(page, 0, 1);
+    await page.keyboard.down('Control');
+    await clickAt(page, 1, 2);
+    await page.keyboard.up('Control');
+    await page.keyboard.press(String(tool));
+    const selected = await position(page, 0, 1);
+    await page.mouse.dblclick(selected.x, selected.y, { delay: 70 });
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Tap', { exact: true })).toHaveCount(1);
+    await expect(dialog.getByText('Flick', { exact: true })).toHaveCount(1);
+    await expect(dialog.getByText('Catch', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    const outside = await position(page, 3, 3);
+    await page.mouse.dblclick(outside.x, outside.y, { delay: 70 });
+    await expect(dialog.getByText('Catch', { exact: true })).toHaveCount(1);
+    await expect(dialog.getByText('Tap', { exact: true })).toHaveCount(0);
+    await expect(dialog.getByText('Flick', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByTestId('selected-count')).toHaveText('0');
+    expect((await chart(page)).notes).toHaveLength(3);
+    await page.keyboard.press('1');
+    await clickAt(page, 0, 1);
+    await page.keyboard.press(String(tool));
+    const empty = await position(page, 2, 4);
+    await page.mouse.dblclick(empty.x, empty.y, { delay: 70 });
+    await expect(dialog).toHaveCount(0);
+    expect((await chart(page)).notes).toHaveLength(tool === 3 ? 5 : 3);
+    if (tool === 1) await expect(page.getByTestId('current-time')).toHaveText('00:01.990');
+    if (tool === 3) await page.keyboard.press('Control+z');
+    else await expect(page.getByTestId('selected-count')).toHaveText('0');
+    expect((await chart(page)).notes).toHaveLength(3);
+  });
+}
+
 test('delete double-click restores temporary deletion without damaging redo', async ({ page }) => {
   await setup(page, [note('a', 'tap', '1', 0)]);
   await page.keyboard.press('4');

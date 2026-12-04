@@ -95,8 +95,18 @@
         "Right-click a selected instance, or `0` left-click a selected instance",
         "Delete the entire selection at once, without a per-note deletion dialog"
       ],
-      ["`1`, `3–7`: double-click without dragging", "Open properties for the entire selection"],
-      ["`0`: double-click without dragging", "Open the deletion dialog for the entire selection"],
+      [
+        "`1`, `3–7`: double-click a selected note without dragging",
+        "Open properties for the entire selection"
+      ],
+      [
+        "`0`: double-click a selected note without dragging",
+        "Open the deletion dialog for the entire selection"
+      ],
+      [
+        "Any tool: double-click an unselected group or empty space without dragging",
+        "Clear the selection, then apply normal double-click rules: 0 opens deletion for the hit group or does nothing on empty space; 1 and 3–7 edit the hit group. On empty space, 1 seeks and 3–7 adds two notes"
+      ],
       ["Right-click empty space", "Do nothing; keep the selection"],
       [
         "Left-click empty track space without Ctrl",

@@ -247,7 +247,9 @@ export function Timeline(props: Props) {
       }
       if (g.double) {
         ed.rollback();
-        const ids = g.base.selected.length ? g.base.selected : g.hit.map((n) => n.id);
+        const insideSelection = g.hit.some((n) => g.base.selected.includes(n.id));
+        const ids = insideSelection ? g.base.selected : g.hit.map((n) => n.id);
+        if (!insideSelection) ed.select([]);
         if (ids.length) {
           if (g.tool === 0) pr.remove(ids);
           else pr.edit(ids);

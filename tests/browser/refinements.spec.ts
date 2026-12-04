@@ -173,7 +173,7 @@ test('BPM chain truncates to two lines and help tables render in both languages'
   expect(await page.locator('.help-scroll').textContent()).not.toContain('·');
   await page.getByRole('button', { name: 'Controls', exact: true }).click();
   await expect(page.getByRole('table')).toHaveCount(3);
-  await expect(page.locator('tbody tr')).toHaveCount(27);
+  await expect(page.locator('tbody tr')).toHaveCount(28);
   await page.screenshot({ path: '.local/refined-controls.png' });
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Language', { exact: true }).selectOption('zh-CN');
