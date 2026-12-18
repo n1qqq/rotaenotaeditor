@@ -8,6 +8,54 @@ async function fresh(page: Page) {
   await page.goto('/');
 }
 
+test('player seeking and mutually exclusive rate buttons leave Space available', async ({
+  page,
+}) => {
+  await fresh(page);
+  const slider = page.getByRole('slider', { name: 'Playback position' });
+  const rates = page.getByRole('group', { name: 'Playback rate' });
+  const buttons = rates.getByRole('button');
+  await expect(buttons).toHaveText(['25%', '50%', '75%', '100%']);
+  await expect(rates.getByRole('button', { name: '100%' })).toHaveAttribute('aria-pressed', 'true');
+
+  const rect = (await slider.boundingBox())!;
+  await page.mouse.click(rect.x + rect.width * 0.4, rect.y + rect.height / 2);
+  const afterClick = await page.getByTestId('current-time').textContent();
+  expect(afterClick).not.toBe('00:00.000');
+  await expect
+    .poll(async () => page.evaluate(() => document.activeElement?.tagName))
+    .not.toBe('INPUT');
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+
+  await page.mouse.move(rect.x + rect.width * 0.3, rect.y + rect.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width * 0.65, rect.y + rect.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(await page.getByTestId('current-time').textContent()).not.toBe(afterClick);
+  await expect
+    .poll(async () => page.evaluate(() => document.activeElement?.tagName))
+    .not.toBe('INPUT');
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await page.keyboard.press('Space');
+
+  await rates.getByRole('button', { name: '50%' }).click();
+  await expect(rates.getByRole('button', { name: '50%' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(rates.getByRole('button', { name: '100%' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.getByTestId('player')).toContainText('50%');
+  await expect
+    .poll(async () => page.evaluate(() => document.activeElement?.tagName))
+    .not.toBe('BUTTON');
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+});
+
 test('compact tools fit the viewport and Mapping owns context menus across the route', async ({
   page,
 }) => {

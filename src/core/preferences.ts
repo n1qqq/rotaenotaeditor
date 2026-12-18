@@ -56,6 +56,7 @@ export function readPreferences(): Preferences {
     if (typeof stored.merge === 'boolean') result.merge = stored.merge;
     if (typeof stored.reverseScroll === 'boolean') result.reverseScroll = stored.reverseScroll;
     result.size = Math.round(result.size);
+    result.rate = Math.round(result.rate * 4) / 4;
   } catch {
     /* Storage may be unavailable; the app can still run. */
   }

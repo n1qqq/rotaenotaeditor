@@ -36,9 +36,9 @@ describe('device projection calibration', () => {
     expect(noteProjection(8, timing.beat(far), 4).scale).toBeLessThan(
       noteProjection(8, timing.beat(near), 4).scale,
     );
-    expect(noteProjection(8, timing.beat(far), 4).radialStretch).toBe(1);
-    expect(noteProjection(8, 8, 4)).toEqual({ scale: 1, radialStretch: 2 });
-    expect(noteProjection(8, 9, 4)).toEqual({ scale: 1, radialStretch: 2 });
+    expect(noteProjection(8, timing.beat(far), 4).radialStretch).toBe(0.75);
+    expect(noteProjection(8, 8, 4)).toEqual({ scale: 1, radialStretch: 1.5 });
+    expect(noteProjection(8, 9, 4)).toEqual({ scale: 1, radialStretch: 1.5 });
   });
 
   it('preserves the calibrated speed-four trajectory and extended visibility horizon', () => {
@@ -48,7 +48,7 @@ describe('device projection calibration', () => {
       const now = hit - (oldLeadSeconds / 2) * (1 - oldProgress),
         projected = noteProjection(8, timing.beat(now), 4);
       expect(projected.scale).toBeCloseTo(1 / (1 + 3 * (1 - oldProgress)));
-      expect(projected.radialStretch).toBeCloseTo(1 + oldProgress);
+      expect(projected.radialStretch).toBeCloseTo(0.75 + 0.75 * oldProgress);
     }
     expect(noteLeadBeats(4, 5)).toBe(1.875);
     // Speed 4 and its existing extended visibility horizon remain unchanged.

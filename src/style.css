@@ -516,10 +516,29 @@ kbd {
   min-width: 70px;
   height: 5px;
 }
-.player select {
+.rate-options {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #344153;
+  border-radius: 6px;
+  background: #0f1723;
+}
+.rate-options button {
   font-size: 11px;
-  padding: 5px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 4px;
   background: transparent;
+  color: #9baec3;
+}
+.rate-options button[aria-pressed='true'] {
+  background: #214f50;
+  color: #a4fff0;
+}
+.rate-options button[aria-pressed='true']:hover {
+  background: #286668;
 }
 .volume {
   margin: 0;

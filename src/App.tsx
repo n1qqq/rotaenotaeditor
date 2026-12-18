@@ -908,23 +908,31 @@ function Player({
         max={transport.duration}
         step="0.001"
         value={transport.current()}
+        onPointerUp={(e) => e.currentTarget.blur()}
+        onPointerCancel={(e) => e.currentTarget.blur()}
+        onClick={(e) => e.currentTarget.blur()}
         onChange={(e) => {
           editor.flush();
           transport.seek(+e.target.value);
         }}
       />
       <time>{formatTime(transport.duration)}</time>
-      <select
-        aria-label={t('rate')}
-        value={prefs.rate}
-        onChange={(e) => pref('rate', +e.target.value)}
-      >
+      <div className="rate-options" role="group" aria-label={t('rate')}>
         {[0.25, 0.5, 0.75, 1].map((n) => (
-          <option value={n} key={n}>
+          <button
+            type="button"
+            key={n}
+            aria-pressed={prefs.rate === n}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              pref('rate', n);
+              e.currentTarget.blur();
+            }}
+          >
             {n * 100}%
-          </option>
+          </button>
         ))}
-      </select>
+      </div>
       <label className="volume">
         ♪
         <input

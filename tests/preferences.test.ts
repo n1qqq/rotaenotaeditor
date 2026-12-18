@@ -1,11 +1,19 @@
-import { describe, it, expect } from 'vitest';
-import { defaults, parseSettingValue } from '../src/core/preferences';
+import { describe, it, expect, vi } from 'vitest';
+import { defaults, parseSettingValue, readPreferences } from '../src/core/preferences';
 import zh from '../src/locales/controls.zh-CN.json';
 import en from '../src/locales/controls.en.json';
 import { readFileSync } from 'node:fs';
 describe('settings and gesture reference', () => {
   it('defaults to integer size five and the new scroll direction', () => {
     expect(defaults()).toMatchObject({ size: 5, reverseScroll: false, autoSnap: false });
+  });
+  it('restores only one of the four available playback rates', () => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ rate: 0.6 }) });
+    try {
+      expect(readPreferences().rate).toBe(0.5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it('rejects malformed and fractional integer inputs, and clamps valid numbers', () => {
     for (const value of ['', 'abc', '2x', '1e3', 'Infinity', 'NaN', '1 2'])
