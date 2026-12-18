@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
 import { beat, numeric } from './core/beat';
 import {
   ChartError,
@@ -881,6 +889,14 @@ function Player({
   useSyncExternalStore(transport.subscribe, transport.getVersion);
   const ref = useRef<HTMLElement>(null);
   useWheel(ref, transport, 0.01, editor);
+  const minimum = Math.floor(transport.min * 1000) / 1000;
+  const seekProgress = Math.max(
+    0,
+    Math.min(
+      100,
+      ((transport.current() - minimum) / Math.max(0.001, transport.duration - minimum)) * 100,
+    ),
+  );
   return (
     <footer className="player" ref={ref} data-testid="player">
       <button
@@ -904,7 +920,8 @@ function Player({
         className="scrubber"
         aria-label={t('position')}
         type="range"
-        min={Math.floor(transport.min * 1000) / 1000}
+        style={{ '--seek-progress': `${seekProgress}%` } as CSSProperties}
+        min={minimum}
         max={transport.duration}
         step="0.001"
         value={transport.current()}

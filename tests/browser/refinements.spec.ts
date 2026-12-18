@@ -54,6 +54,13 @@ test('player seeking and mutually exclusive rate buttons leave Space available',
     .not.toBe('BUTTON');
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(slider).toHaveCSS('appearance', 'none');
+  const volume = page.getByRole('slider', { name: 'Volume' });
+  await volume.focus();
+  const beforeVolume = Number(await volume.inputValue());
+  await page.keyboard.press('ArrowRight');
+  expect(Number(await volume.inputValue())).toBeGreaterThan(beforeVolume);
+  await expect(volume).toBeFocused();
 });
 
 test('compact tools fit the viewport and Mapping owns context menus across the route', async ({

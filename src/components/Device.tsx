@@ -154,7 +154,7 @@ export function Device({
           currentBeat,
           prefs.speed,
         );
-        const s = sprite(noteAsset(n, pairedBeats.has(n.beat), time >= hit - 0.08));
+        const s = sprite(noteAsset(n, pairedBeats.has(n.beat), time >= hit - 0.12));
         if (!s?.w) continue;
         ctx.save();
         ctx.globalCompositeOperation = 'screen';

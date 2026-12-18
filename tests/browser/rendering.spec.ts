@@ -116,18 +116,18 @@ test('source icon proportions stay local to Mapping; devices fade and blend thei
     for (const note of frame.filter((c) => c.name !== 'Panel.png'))
       expect(note.blend).toBe('screen');
     const position = page.getByLabel('Playback position', { exact: true });
-    await position.fill('1.919');
+    await position.fill('1.879');
     await expect
       .poll(async () => (await calls(device)).some((c) => c.name === 'Catch_0.png'))
       .toBe(true);
     const untriggered = (await calls(device)).find((c) => c.name === 'Catch_0.png')!;
-    await position.fill('1.92');
+    await position.fill('1.88');
     await expect
       .poll(async () => (await calls(device)).some((c) => c.name === 'Catch.png'))
       .toBe(true);
     const triggered = (await calls(device)).find((c) => c.name === 'Catch.png')!;
     expect(untriggered.width).toBeLessThan(triggered.width);
-    await position.fill('1.919');
+    await position.fill('1.879');
     await expect
       .poll(async () => (await calls(device)).some((c) => c.name === 'Catch_0.png'))
       .toBe(true);
