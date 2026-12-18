@@ -65,6 +65,8 @@ npm run test:e2e    # 真实浏览器交互测试
 
 以 [2026-12-03 设计决策](docs/decisions/2026-12-03-editor-design.md) 查看当前界面、交互与预览要求，再读 [实现框架建议](docs/implementation-framework.md) 了解数据模型、渲染、时钟和开发顺序。新的明确决策优先于归档交接说明中的对应旧约定与待定项。
 
+新增贴图的选择、Catch 切图条件见[音符贴图变体规则](docs/decisions/2026-12-18-note-sprite-rules.md)；面向 Rotaenota 游戏引擎的素材与径向拉伸迁移步骤见[游戏视觉规则交接](docs/handoff/2026-12-18-game-visual-transition.md)。
+
 项目背景与游戏兼容资料保存在以下三份初始交接文档中：
 
 | 文档 | 主要内容 | 在本项目中的作用 |
