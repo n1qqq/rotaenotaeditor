@@ -6,3 +6,4 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 .local/
+docs/handoff/2026-12-18-game-visual-transition.md
