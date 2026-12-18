@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { noteAsset } from '../core/assets';
+import { noteAsset, simultaneousSpriteBeats } from '../core/assets';
 import type { Note } from '../core/chart';
 import type { Editor } from '../core/editor';
 import type { Translate } from '../i18n';
@@ -85,6 +85,8 @@ export function NoteDialog({
       });
     close();
   }
+  const edited = new Map(rows.map((n) => [n.id, n]));
+  const pairedBeats = simultaneousSpriteBeats(editor.chart.notes.map((n) => edited.get(n.id) ?? n));
   return (
     <Dialog
       title={t(mode === 'edit' ? 'properties' : 'deletePicker')}
@@ -109,7 +111,7 @@ export function NoteDialog({
             )}
             <img
               className="note-icon"
-              src={noteAsset(n)}
+              src={noteAsset(n, pairedBeats.has(n.beat))}
               alt={t(n.kind)}
               style={{ transform: `rotate(${n.kind === 'rotate' ? 90 : -n.angle}deg)` }}
             />

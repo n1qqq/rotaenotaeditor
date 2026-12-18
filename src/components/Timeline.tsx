@@ -1,5 +1,10 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { drawSymbol, mappingSymbolWidth, noteColours } from '../core/assets';
+import {
+  drawSymbol,
+  mappingSymbolWidth,
+  noteColours,
+  simultaneousSpriteBeats,
+} from '../core/assets';
 import { dragDelta, gridFraction, numeric, snap, visibleDivision, type Beat } from '../core/beat';
 import { groups, kinds, type Note } from '../core/chart';
 import { Editor, relocate, toggleSelection, type Snapshot } from '../core/editor';
@@ -382,7 +387,8 @@ export function Timeline(props: Props) {
           ctx.stroke();
         }
         const selected = new Set(ed.selected),
-          all = groups(ed.chart.notes);
+          all = groups(ed.chart.notes),
+          pairedBeats = simultaneousSpriteBeats(ed.chart.notes);
         let minX = Infinity,
           minY = Infinity,
           maxX = -Infinity,
@@ -415,7 +421,8 @@ export function Timeline(props: Props) {
             ctx.fillRect(60 + lane * g.lane + 3, p.y - 17, g.lane - 6, 34);
             ctx.strokeRect(60 + lane * g.lane + 3, p.y - 17, g.lane - 6, 34);
           }
-          const widths = group.slice(0, count).map((n) => mappingSymbolWidth(n, size)),
+          const paired = pairedBeats.has(group[0].beat),
+            widths = group.slice(0, count).map((n) => mappingSymbolWidth(n, size, paired)),
             gap = widths[0] * 0.75,
             offsets = widths.map((_, i) => (i - (count - 1) / 2) * gap),
             left = Math.min(...widths.map((w, i) => offsets[i] - w / 2)),
@@ -423,7 +430,15 @@ export function Timeline(props: Props) {
             centre = (left + right) / 2,
             fit = right > left ? Math.min(1, (g.lane - 6) / (right - left)) : 1;
           for (let i = count - 1; i >= 0; i--)
-            drawSymbol(ctx, group[i], p.x + (offsets[i] - centre) * fit, p.y, widths[i] * fit);
+            drawSymbol(
+              ctx,
+              group[i],
+              p.x + (offsets[i] - centre) * fit,
+              p.y,
+              widths[i] * fit,
+              1,
+              paired,
+            );
           if (group.length > 2) {
             ctx.save();
             ctx.fillStyle = '#a9b8ca';
@@ -459,14 +474,19 @@ export function Timeline(props: Props) {
             size: 'small',
             direction: 'cw',
           } as Note;
-          const ghostWidth = mappingSymbolWidth(ghost, size);
+          const ghostPaired = simultaneousSpriteBeats([...ed.chart.notes, ghost]).has(ghost.beat),
+            ghostWidth = mappingSymbolWidth(ghost, size, ghostPaired);
           drawSymbol(
             ctx,
             ghost,
-            p.x + (existing ? mappingSymbolWidth(existing[0], size) * 0.375 : 0),
+            p.x +
+              (existing
+                ? mappingSymbolWidth(existing[0], size, pairedBeats.has(existing[0].beat)) * 0.375
+                : 0),
             p.y,
             ghostWidth,
             0.35,
+            ghostPaired,
           );
         }
         ctx.strokeStyle = '#61dfd2';
@@ -596,7 +616,8 @@ export function Minimap({
       ctx.fillRect(0, 0, w, h);
       const { span, editor } = latest.current,
         start = anchor ?? base(),
-        clock = new Timing(editor.chart.tempos);
+        clock = new Timing(editor.chart.tempos),
+        pairedBeats = simultaneousSpriteBeats(editor.chart.notes);
       for (let beat = Math.ceil(Math.max(0, start) / 8) * 8; beat < start + span; beat += 8) {
         const y = h - ((beat - start) / span) * h;
         ctx.strokeStyle = '#273141';
@@ -614,7 +635,15 @@ export function Minimap({
         if (y < 0 || y > h) continue;
         const x = 12 + (kinds.indexOf(n.kind) * (w - 24)) / 4;
         for (let i = Math.min(2, group.length) - 1; i >= 0; i--)
-          drawSymbol(ctx, group[i], x + (i - (Math.min(2, group.length) - 1) / 2) * 7 * 0.75, y, 7);
+          drawSymbol(
+            ctx,
+            group[i],
+            x + (i - (Math.min(2, group.length) - 1) / 2) * 7 * 0.75,
+            y,
+            7,
+            1,
+            pairedBeats.has(n.beat),
+          );
       }
       const y = h - ((clock.beat(transport.current()) - start) / span) * h;
       ctx.fillStyle = '#61dfd21a';

@@ -6,11 +6,22 @@ const files = import.meta.glob('../../res/**/*.png', {
   import: 'default',
 }) as Record<string, string>;
 export const asset = (name: string) => files[`../../res/${name}.png`];
-export function noteAsset(n: Pick<Note, 'kind'> & { size?: string; direction?: string }): string {
+export function simultaneousSpriteBeats(notes: Note[]): Set<string> {
+  const counts = new Map<string, number>();
+  for (const n of notes)
+    if (n.kind === 'tap' || n.kind === 'flick' || (n.kind === 'slide' && n.size === 'large'))
+      counts.set(n.beat, (counts.get(n.beat) ?? 0) + 1);
+  return new Set([...counts].filter(([, count]) => count >= 2).map(([at]) => at));
+}
+export function noteAsset(
+  n: Pick<Note, 'kind'> & { size?: string; direction?: string },
+  paired = false,
+  catchActive = false,
+): string {
   const names = {
-    tap: 'Tap',
-    flick: 'Flick',
-    catch: 'Catch',
+    tap: paired ? 'Tap_2' : 'Tap',
+    flick: paired ? 'Flick_2' : 'Flick_1',
+    catch: catchActive ? 'Catch' : 'Catch_0',
     slide: n.size === 'large' ? 'Slide_Large' : 'Slide_Small',
     rotate: n.direction === 'ccw' ? 'Rotate_Blue' : 'Rotate_Red',
   };
@@ -60,8 +71,9 @@ export function drawSymbol(
   y: number,
   width: number,
   alpha = 1,
+  paired = false,
 ) {
-  const s = sprite(noteAsset(n));
+  const s = sprite(noteAsset(n, paired));
   if (!s?.w) return;
   const scale = width / s.h;
   ctx.save();
@@ -84,9 +96,9 @@ export function drawSymbol(
 
 // Five-track editor only: one source-pixel scale preserves the original artwork sizes.
 // Minimap and toolbar icons deliberately retain their existing sizing.
-export function mappingSymbolWidth(n: Note, tapWidth: number) {
+export function mappingSymbolWidth(n: Note, tapWidth: number, paired = false) {
   if (n.kind === 'rotate') return tapWidth * 1.5;
   const reference = sprite(asset('notes/Tap')),
-    s = sprite(noteAsset(n));
+    s = sprite(noteAsset(n, paired));
   return reference?.h && s?.h ? (tapWidth * s.h) / reference.h : 0;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { asset, noteAsset, sprite } from '../core/assets';
+import { asset, noteAsset, simultaneousSpriteBeats, sprite } from '../core/assets';
 import { numeric } from '../core/beat';
 import type { Chart } from '../core/chart';
 import type { Preferences } from '../core/preferences';
@@ -36,12 +36,14 @@ export function Device({
     let surroundKey = '';
     let previous: Chart | undefined,
       timing = new Timing(chart.tempos),
-      ordered = chart.notes;
+      ordered = chart.notes,
+      pairedBeats = simultaneousSpriteBeats(chart.notes);
     function draw() {
       const { chart, prefs, background } = current.current;
       if (previous !== chart) {
         previous = chart;
         timing = new Timing(chart.tempos);
+        pairedBeats = simultaneousSpriteBeats(chart.notes);
         ordered = [...chart.notes].sort(
           (a, b) =>
             numeric(b.beat) - numeric(a.beat) ||
@@ -152,7 +154,7 @@ export function Device({
           currentBeat,
           prefs.speed,
         );
-        const s = sprite(noteAsset(n));
+        const s = sprite(noteAsset(n, pairedBeats.has(n.beat), time >= hit - 0.08));
         if (!s?.w) continue;
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
@@ -180,6 +182,14 @@ export function Device({
                     ? 1.4 * 0.75 * (2 / 3) * 1.2
                     : 0.5 * 1.2
                   : 1);
+          // Cropping transparent margins must not normalize the new art's authored size.
+          const reference =
+              n.kind === 'catch'
+                ? sprite(asset('notes/Catch'))
+                : n.kind === 'tap' || n.kind === 'flick'
+                  ? sprite(asset('notes/Tap'))
+                  : undefined,
+            visualBase = reference?.w ? (base * s.w) / reference.w : base;
           ctx.translate(w / 2 + Math.cos(angle) * radius * q, h / 2 + Math.sin(angle) * radius * q);
           ctx.rotate(angle);
           ctx.scale(radialStretch, 1);
@@ -189,10 +199,10 @@ export function Device({
             s.y,
             s.w,
             s.h,
-            -base / 2,
-            (-base * s.h) / s.w / 2,
-            base,
-            (base * s.h) / s.w,
+            -visualBase / 2,
+            (-visualBase * s.h) / s.w / 2,
+            visualBase,
+            (visualBase * s.h) / s.w,
           );
         }
         ctx.restore();

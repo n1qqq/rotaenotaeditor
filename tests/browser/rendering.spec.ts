@@ -71,12 +71,18 @@ test('source icon proportions stay local to Mapping; devices fade and blend thei
     minimap = page.getByTestId('minimap');
   await expect.poll(async () => (await calls(timeline)).length).toBe(6);
   const track = await calls(timeline),
-    tap = track.find((c) => c.name === 'Tap.png')!,
+    tap = track.find((c) => c.name === 'Tap_2.png')!,
     rotate = track.find((c) => c.name === 'Rotate_Red.png')!;
+  expect(track.map((c) => c.name)).toEqual(
+    expect.arrayContaining(['Tap_2.png', 'Flick_2.png', 'Catch_0.png', 'Slide_Large.png']),
+  );
   for (const icon of track.filter((c) => !c.name.startsWith('Rotate')))
     expect(icon.width / icon.sourceWidth).toBeCloseTo(tap.width / tap.sourceWidth);
-  expect(rotate.height / tap.height).toBeCloseTo(1.5);
+  expect(rotate.height).toBeCloseTo(45);
   await expect.poll(async () => (await calls(minimap)).length).toBe(6);
+  expect((await calls(minimap)).map((c) => c.name)).toEqual(
+    expect.arrayContaining(['Tap_2.png', 'Flick_2.png', 'Catch_0.png']),
+  );
   for (const icon of await calls(minimap)) expect(icon.height).toBeCloseTo(7);
   await page.screenshot({ path: '.local/proportional-mapping.png' });
 
@@ -100,14 +106,31 @@ test('source icon proportions stay local to Mapping; devices fade and blend thei
     }
     const frame = await calls(device),
       panel = frame.find((c) => c.name === 'Panel.png')!,
-      normal = frame.find((c) => c.name === 'Tap.png')!,
       small = frame.find((c) => c.name === 'Slide_Small.png')!,
       large = frame.find((c) => c.name === 'Slide_Large.png')!;
+    expect(frame.map((c) => c.name)).toEqual(
+      expect.arrayContaining(['Tap_2.png', 'Flick_2.png', 'Catch_0.png']),
+    );
     expect(panel).toMatchObject({ alpha: 0.5, blend: 'screen' });
-    expect(small.width / normal.width).toBeCloseTo(0.6);
-    expect(large.width / normal.width).toBeCloseTo(0.84);
+    expect(large.width / small.width).toBeCloseTo(0.84 / 0.6);
     for (const note of frame.filter((c) => c.name !== 'Panel.png'))
       expect(note.blend).toBe('screen');
+    const position = page.getByLabel('Playback position', { exact: true });
+    await position.fill('1.919');
+    await expect
+      .poll(async () => (await calls(device)).some((c) => c.name === 'Catch_0.png'))
+      .toBe(true);
+    const untriggered = (await calls(device)).find((c) => c.name === 'Catch_0.png')!;
+    await position.fill('1.92');
+    await expect
+      .poll(async () => (await calls(device)).some((c) => c.name === 'Catch.png'))
+      .toBe(true);
+    const triggered = (await calls(device)).find((c) => c.name === 'Catch.png')!;
+    expect(untriggered.width).toBeLessThan(triggered.width);
+    await position.fill('1.919');
+    await expect
+      .poll(async () => (await calls(device)).some((c) => c.name === 'Catch_0.png'))
+      .toBe(true);
   }
   const styles = await page
     .locator('.score, .combo, .combo strong, .combo span')
