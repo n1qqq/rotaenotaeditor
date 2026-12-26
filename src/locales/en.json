@@ -178,9 +178,7 @@
   "helpLine": "Line",
   "helpLineBody": "2 selects Line. Double-click to edit endpoints, functions and coefficients; same-beat nodes form straight chords. Use count badges to pick segments. Moving and copying include whole paths; Delete and right-click remove selected segments. Lines do not count as notes or score. With three or more Lines, assign main paths in properties; assignments last for this session.",
   "lineAuxiliary": "Auxiliary Line (excluded from automatic placement)",
-  "lineStructureHint": "Blank beat: ordinary insert uses the segment midpoint, ordinary append uses the path end plus one beat. Same-beat buttons use the segment start or path end; a blank angle gets a distinct default and can be overridden. Adjacent same-beat endpoints must still have different screen positions.",
+  "lineStructureHint": "Blank beat: insert uses the segment midpoint, append uses the path end plus one beat. Enter the segment start or path end to create a same-beat node; a blank angle gets a distinct default and can be overridden. Adjacent same-beat endpoints must still have different screen positions.",
   "lineTable": "Line and placement sides",
-  "lineIntro": "Line sits to the left of Tap. It is a decorative path with no score; its segments can be selected together with notes.",
-  "lineInsertSameBeat": "Insert at same beat",
-  "lineAppendSameBeat": "Append at same beat"
+  "lineIntro": "Line sits to the left of Tap. It is a decorative path with no score; its segments can be selected together with notes."
 }

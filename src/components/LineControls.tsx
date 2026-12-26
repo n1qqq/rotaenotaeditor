@@ -164,7 +164,7 @@ export function LineRows({
       })),
     );
   }
-  function operation(id: string, action: 'append' | 'insert' | 'split', sameBeat = false) {
+  function operation(id: string, action: 'append' | 'insert' | 'split') {
     try {
       if (action !== 'split') {
         const result = addLineNode(
@@ -175,7 +175,6 @@ export function LineRows({
           insertAngles[id],
           newCurve,
           newCoefficient,
-          sameBeat,
         );
         setExtraIds([...extraIds, result.segmentId]);
         setPaths(result.paths);
@@ -349,12 +348,6 @@ export function LineRows({
                 <div className="button-row">
                   <button onClick={() => operation(s.id, 'insert')}>{t('lineInsert')}</button>
                   <button onClick={() => operation(s.id, 'append')}>{t('lineAppend')}</button>
-                  <button onClick={() => operation(s.id, 'insert', true)}>
-                    {t('lineInsertSameBeat')}
-                  </button>
-                  <button onClick={() => operation(s.id, 'append', true)}>
-                    {t('lineAppendSameBeat')}
-                  </button>
                   <button
                     disabled={s.index === s.path.nodes.length - 2}
                     onClick={() => operation(s.id, 'split')}

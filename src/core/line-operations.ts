@@ -20,7 +20,6 @@ export function addLineNode(
   requestedAngle: string | undefined,
   curve: Curve,
   coefficient: Coefficient,
-  sameBeat = false,
 ): { paths: LinePath[]; segmentId: string } {
   const draft = validateLines(paths);
   const segment = segments(draft).find((s) => s.id === segmentId);
@@ -29,15 +28,8 @@ export function addLineNode(
   const last = path.nodes.at(-1)!;
   const midpointSum = add(segment.start.beat, segment.end.beat).split('/');
   const midpoint = fraction(BigInt(midpointSum[0]), BigInt(midpointSum[1] ?? '1') * 2n);
-  const fallbackBeat: Beat =
-    action === 'append'
-      ? sameBeat
-        ? last.beat
-        : add(last.beat, '1')
-      : sameBeat
-        ? segment.start.beat
-        : midpoint;
-  const at = beat(sameBeat ? fallbackBeat : requestedBeat?.trim() || fallbackBeat);
+  const fallbackBeat: Beat = action === 'append' ? add(last.beat, '1') : midpoint;
+  const at = beat(requestedBeat?.trim() || fallbackBeat);
   const before = segment.start;
   const after = action === 'append' ? last : segment.end;
   if (

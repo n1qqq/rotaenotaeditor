@@ -568,55 +568,57 @@ export function Timeline(props: Props) {
           pr.hover.current = hover ? { lane: hover.lane, beat: hover.at } : null;
           reportCursor(hover);
         }
-        for (const group of all) {
-          const lane = kinds.indexOf(group[0].kind) + 1,
-            p = pos(group[0].beat, lane, base),
-            isSelected = selected.has(group[0].id),
-            isDelete =
-              deletion?.has(group[0].id) || (pr.tool === 0 && hover?.hit[0]?.id === group[0].id);
-          if (isSelected) {
-            minX = Math.min(minX, p.x);
-            maxX = Math.max(maxX, p.x);
-            minY = Math.min(minY, p.y);
-            maxY = Math.max(maxY, p.y);
+        const drawNotes = () => {
+          for (const group of all) {
+            const lane = kinds.indexOf(group[0].kind) + 1,
+              p = pos(group[0].beat, lane, base),
+              isSelected = selected.has(group[0].id),
+              isDelete =
+                deletion?.has(group[0].id) || (pr.tool === 0 && hover?.hit[0]?.id === group[0].id);
+            if (isSelected) {
+              minX = Math.min(minX, p.x);
+              maxX = Math.max(maxX, p.x);
+              minY = Math.min(minY, p.y);
+              maxY = Math.max(maxY, p.y);
+            }
+            if (p.y < -35 || p.y > height + 35) continue;
+            const size = Math.min(30, g.lane * 0.45),
+              count = Math.min(2, group.length);
+            if (isSelected || isDelete) {
+              ctx.fillStyle = isDelete ? '#ff6d7d35' : '#54daca25';
+              ctx.strokeStyle = isDelete ? '#ff6d7d' : '#68e5d6';
+              ctx.fillRect(60 + lane * g.lane + 3, p.y - 17, g.lane - 6, 34);
+              ctx.strokeRect(60 + lane * g.lane + 3, p.y - 17, g.lane - 6, 34);
+            }
+            const paired = pairedBeats.has(group[0].beat),
+              widths = group.slice(0, count).map((n) => mappingSymbolWidth(n, size, paired)),
+              gap = widths[0] * 0.75,
+              offsets = widths.map((_, i) => (i - (count - 1) / 2) * gap),
+              left = Math.min(...widths.map((w, i) => offsets[i] - w / 2)),
+              right = Math.max(...widths.map((w, i) => offsets[i] + w / 2)),
+              centre = (left + right) / 2,
+              fit = right > left ? Math.min(1, (g.lane - 6) / (right - left)) : 1;
+            for (let i = count - 1; i >= 0; i--)
+              drawSymbol(
+                ctx,
+                group[i],
+                p.x + (offsets[i] - centre) * fit,
+                p.y,
+                widths[i] * fit,
+                1,
+                paired,
+              );
+            if (group.length > 2) {
+              ctx.save();
+              ctx.fillStyle = '#a9b8ca';
+              ctx.font = '9px ui-monospace, monospace';
+              ctx.textAlign = 'right';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(String(group.length), 60 + (lane + 1) * g.lane - 5, p.y);
+              ctx.restore();
+            }
           }
-          if (p.y < -35 || p.y > height + 35) continue;
-          const size = Math.min(30, g.lane * 0.45),
-            count = Math.min(2, group.length);
-          if (isSelected || isDelete) {
-            ctx.fillStyle = isDelete ? '#ff6d7d35' : '#54daca25';
-            ctx.strokeStyle = isDelete ? '#ff6d7d' : '#68e5d6';
-            ctx.fillRect(60 + lane * g.lane + 3, p.y - 17, g.lane - 6, 34);
-            ctx.strokeRect(60 + lane * g.lane + 3, p.y - 17, g.lane - 6, 34);
-          }
-          const paired = pairedBeats.has(group[0].beat),
-            widths = group.slice(0, count).map((n) => mappingSymbolWidth(n, size, paired)),
-            gap = widths[0] * 0.75,
-            offsets = widths.map((_, i) => (i - (count - 1) / 2) * gap),
-            left = Math.min(...widths.map((w, i) => offsets[i] - w / 2)),
-            right = Math.max(...widths.map((w, i) => offsets[i] + w / 2)),
-            centre = (left + right) / 2,
-            fit = right > left ? Math.min(1, (g.lane - 6) / (right - left)) : 1;
-          for (let i = count - 1; i >= 0; i--)
-            drawSymbol(
-              ctx,
-              group[i],
-              p.x + (offsets[i] - centre) * fit,
-              p.y,
-              widths[i] * fit,
-              1,
-              paired,
-            );
-          if (group.length > 2) {
-            ctx.save();
-            ctx.fillStyle = '#a9b8ca';
-            ctx.font = '9px ui-monospace, monospace';
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(group.length), 60 + (lane + 1) * g.lane - 5, p.y);
-            ctx.restore();
-          }
-        }
+        };
         const stacks = new Map<Beat, LineSegment[]>();
         for (const s of segments(ed.chart.lines)) {
           const p = pos(s.start.beat, 0, base),
@@ -681,7 +683,7 @@ export function Timeline(props: Props) {
             );
           }
         }
-        if (hover?.lane === 0 && pr.tool >= 2 && !(ed.heldSide && pr.tool >= 3)) {
+        if (hover && pr.tool === 2) {
           const p = pos(hover.at, 0, base);
           const ghost = makeLine(hover.at, ed.lineCurve, ed.lineCoefficient);
           ctx.save();
@@ -707,6 +709,7 @@ export function Timeline(props: Props) {
             p.y - 18,
           );
         }
+        drawNotes();
         if (selected.size && minX < Infinity) {
           ctx.strokeStyle = '#68e5d677';
           ctx.setLineDash([4, 4]);
@@ -718,8 +721,8 @@ export function Timeline(props: Props) {
           );
           ctx.setLineDash([]);
         }
-        if (hover && pr.tool >= 2) {
-          const lane = ed.heldSide && pr.tool >= 3 ? laneTools.indexOf(pr.tool) : hover.lane,
+        if (hover && pr.tool >= 3) {
+          const lane = laneTools.indexOf(pr.tool),
             p = pos(hover.at, lane, base),
             size = Math.min(30, g.lane * 0.45),
             existing = all.find((a) => a[0].kind === kinds[lane - 1] && a[0].beat === hover.at);
@@ -900,22 +903,24 @@ export function Minimap({
         ctx.font = '9px monospace';
         ctx.fillText(formatTime(clock.seconds(beat)).slice(0, 5), 4, y - 3);
       }
-      for (const group of groups(editor.chart.notes)) {
-        const n = group[0],
-          y = h - ((numeric(n.beat) - start) / span) * h;
-        if (y < 0 || y > h) continue;
-        const x = 12 + ((kinds.indexOf(n.kind) + 1) * (w - 24)) / 5;
-        for (let i = Math.min(2, group.length) - 1; i >= 0; i--)
-          drawSymbol(
-            ctx,
-            group[i],
-            x + (i - (Math.min(2, group.length) - 1) / 2) * 7 * 0.75,
-            y,
-            7,
-            1,
-            pairedBeats.has(n.beat),
-          );
-      }
+      const drawNotes = () => {
+        for (const group of groups(editor.chart.notes)) {
+          const n = group[0],
+            y = h - ((numeric(n.beat) - start) / span) * h;
+          if (y < 0 || y > h) continue;
+          const x = 12 + ((kinds.indexOf(n.kind) + 1) * (w - 24)) / 5;
+          for (let i = Math.min(2, group.length) - 1; i >= 0; i--)
+            drawSymbol(
+              ctx,
+              group[i],
+              x + (i - (Math.min(2, group.length) - 1) / 2) * 7 * 0.75,
+              y,
+              7,
+              1,
+              pairedBeats.has(n.beat),
+            );
+        }
+      };
       ctx.strokeStyle = '#c9fff5';
       const lineCounts = new Map<Beat, Set<string>>();
       for (const s of segments(editor.chart.lines)) {
@@ -937,6 +942,7 @@ export function Minimap({
       for (const [at, paths] of lineCounts)
         if (paths.size > 1)
           ctx.fillText(String(paths.size), 16, h - ((numeric(at) - start) / span) * h);
+      drawNotes();
       const y = h - ((clock.beat(transport.current()) - start) / span) * h;
       ctx.fillStyle = '#61dfd21a';
       ctx.fillRect(0, y - (h * 8) / span, w, (h * 8) / span);

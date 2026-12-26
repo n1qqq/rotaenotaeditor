@@ -7,16 +7,7 @@ describe('same-beat Line editing', () => {
   it('appends repeated same-beat nodes with distinct default angles', () => {
     const initial = makeLine('4');
     const first = addLineNode([initial], initial.nodes[0].id, 'append', '5', '', 'linear', '1');
-    const second = addLineNode(
-      first.paths,
-      first.segmentId,
-      'append',
-      undefined,
-      '',
-      'linear',
-      '1',
-      true,
-    );
+    const second = addLineNode(first.paths, first.segmentId, 'append', '5', '', 'linear', '1');
     expect(second.paths[0].nodes.map(({ beat, angle }) => [beat, angle])).toEqual([
       ['4', 0],
       ['5', 0],
@@ -35,26 +26,8 @@ describe('same-beat Line editing', () => {
 
   it('inserts repeated same-beat nodes before a segment and between chords', () => {
     const initial = makeLine('4');
-    const first = addLineNode(
-      [initial],
-      initial.nodes[0].id,
-      'insert',
-      undefined,
-      '',
-      'linear',
-      '1',
-      true,
-    );
-    const second = addLineNode(
-      first.paths,
-      initial.nodes[0].id,
-      'insert',
-      undefined,
-      '',
-      'linear',
-      '1',
-      true,
-    );
+    const first = addLineNode([initial], initial.nodes[0].id, 'insert', '4', '', 'linear', '1');
+    const second = addLineNode(first.paths, initial.nodes[0].id, 'insert', '4', '', 'linear', '1');
     expect(second.paths[0].nodes.map(({ beat, angle }) => [beat, angle])).toEqual([
       ['4', 0],
       ['4', 45],

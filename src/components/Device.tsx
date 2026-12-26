@@ -220,6 +220,7 @@ export function Device({
       className={'device ' + (simulation ? 'device-simulation' : '')}
       style={{
         aspectRatio: `${rw} / ${rh}`,
+        width: `min(100%, ${(100 * rw) / rh}cqh)`,
         ...(simulation
           ? {
               width: `min(100%, calc((100dvh - 193px) * ${rw / rh}))`,
