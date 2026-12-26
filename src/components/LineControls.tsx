@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { add, beat, compare, fraction, numeric, sub } from '../core/beat';
+import { beat } from '../core/beat';
+import { addLineNode } from '../core/line-operations';
 import {
   coefficients,
   curves,
   defaultCoefficient,
-  lineAngle,
   segments,
   validCombination,
   validateLines as validateDraft,
@@ -164,57 +164,35 @@ export function LineRows({
       })),
     );
   }
-  function operation(id: string, action: 'append' | 'insert' | 'split') {
+  function operation(id: string, action: 'append' | 'insert' | 'split', sameBeat = false) {
     try {
+      if (action !== 'split') {
+        const result = addLineNode(
+          paths,
+          id,
+          action,
+          insertBeats[id],
+          insertAngles[id],
+          newCurve,
+          newCoefficient,
+          sameBeat,
+        );
+        setExtraIds([...extraIds, result.segmentId]);
+        setPaths(result.paths);
+        setError(false);
+        return;
+      }
       const draft = validateDraft(paths),
         s = segments(draft).find((s) => s.id === id)!;
       const p = s.path;
-      let addedId: string;
-      if (action === 'split') {
-        if (s.index === p.nodes.length - 2) throw new Error();
-        const tail = p.nodes.slice(s.index + 1);
-        tail[0] = { ...tail[0], id: crypto.randomUUID() };
-        p.nodes = p.nodes.slice(0, s.index + 2);
-        p.nodes[p.nodes.length - 1] = { ...s.end, curve: 'end', coefficient: '1' };
-        draft.splice(draft.indexOf(p) + 1, 0, { id: crypto.randomUUID(), nodes: tail });
-        addedId = tail[0].id;
-      } else {
-        const [numerator, denominator = '1'] = add(beat(s.start.beat), beat(s.end.beat)).split('/');
-        const midpoint = fraction(BigInt(numerator), BigInt(denominator) * 2n);
-        const at = beat(
-          insertBeats[id]?.trim() ||
-            (action === 'append' ? add(beat(p.nodes.at(-1)!.beat), '1') : midpoint),
-        );
-        const angleText = insertAngles[id];
-        const angle = angleText?.trim()
-          ? Number(angleText)
-          : action === 'append'
-            ? p.nodes.at(-1)!.angle
-            : compare(s.start.beat, s.end.beat) === 0
-              ? NaN
-              : lineAngle(
-                  s.start,
-                  s.end,
-                  numeric(sub(at, s.start.beat)) / numeric(sub(s.end.beat, s.start.beat)),
-                );
-        if (!Number.isFinite(angle)) throw new Error();
-        const node: LineNode = { ...s.start, id: crypto.randomUUID(), beat: at, angle };
-        if (action === 'append') {
-          const end = p.nodes.at(-1)!;
-          if (compare(at, end.beat) < 0) throw new Error();
-          end.curve = newCurve;
-          end.coefficient = newCoefficient;
-          p.nodes.push({ ...node, curve: 'end', coefficient: '1' });
-          addedId = end.id;
-        } else {
-          if (compare(at, s.start.beat) < 0 || compare(at, s.end.beat) > 0) throw new Error();
-          p.nodes.splice(s.index + 1, 0, node);
-          addedId = node.id;
-        }
-      }
-      // Validation also catches coincident same-beat endpoints before changing the draft.
+      if (s.index === p.nodes.length - 2) throw new Error();
+      const tail = p.nodes.slice(s.index + 1);
+      tail[0] = { ...tail[0], id: crypto.randomUUID() };
+      p.nodes = p.nodes.slice(0, s.index + 2);
+      p.nodes[p.nodes.length - 1] = { ...s.end, curve: 'end', coefficient: '1' };
+      draft.splice(draft.indexOf(p) + 1, 0, { id: crypto.randomUUID(), nodes: tail });
       validateDraft(draft);
-      setExtraIds([...extraIds, addedId]);
+      setExtraIds([...extraIds, tail[0].id]);
       setPaths(draft);
       setError(false);
     } catch {
@@ -371,6 +349,12 @@ export function LineRows({
                 <div className="button-row">
                   <button onClick={() => operation(s.id, 'insert')}>{t('lineInsert')}</button>
                   <button onClick={() => operation(s.id, 'append')}>{t('lineAppend')}</button>
+                  <button onClick={() => operation(s.id, 'insert', true)}>
+                    {t('lineInsertSameBeat')}
+                  </button>
+                  <button onClick={() => operation(s.id, 'append', true)}>
+                    {t('lineAppendSameBeat')}
+                  </button>
                   <button
                     disabled={s.index === s.path.nodes.length - 2}
                     onClick={() => operation(s.id, 'split')}

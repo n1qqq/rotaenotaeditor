@@ -23,29 +23,30 @@ describe('settings and gesture reference', () => {
     expect(parseSettingValue('99', 1, 10, true)).toBe(10);
     expect(parseSettingValue('-3', 1, 8)).toBe(1);
   });
-  it('copies all three Chinese decision tables and matches English table shapes', () => {
+  it('keeps the original note reference and matches current bilingual table shapes', () => {
     const doc = readFileSync(
       new URL('../docs/decisions/2026-12-03-editor-design.md', import.meta.url),
       'utf8',
     );
-    for (const [i, marker] of [
-      '| 操作 | 空组',
-      '| 工具与按键 |',
-      '| 有活动选区时的操作 |',
-    ].entries()) {
-      const lines = doc
-        .slice(doc.indexOf(marker))
-        .split(/\r?\n\r?\n/)[0]
-        .split(/\r?\n/);
-      const cells = (row: string) =>
-        row
-          .trim()
-          .replace(/^\||\|$/g, '')
-          .split('|')
-          .map((c) => c.trim());
-      expect(zh[i].headers).toEqual(cells(lines[0]));
-      expect(zh[i].rows).toEqual(lines.slice(2).map(cells));
-      expect(en[i].rows.map((row) => row.length)).toEqual(zh[i].rows.map((row) => row.length));
+    const lines = doc
+      .slice(doc.indexOf('| 操作 | 空组'))
+      .split(/\r?\n\r?\n/)[0]
+      .split(/\r?\n/);
+    const cells = (row: string) =>
+      row
+        .trim()
+        .replace(/^\||\|$/g, '')
+        .split('|')
+        .map((c) => c.trim());
+    expect(zh[0].headers).toEqual(cells(lines[0]));
+    expect(zh[0].rows).toEqual(lines.slice(2).map(cells));
+    expect(zh).toHaveLength(4);
+    expect(en).toHaveLength(zh.length);
+    for (const [i, table] of zh.entries()) {
+      expect(en[i].headers).toHaveLength(table.headers.length);
+      expect(en[i].rows).toHaveLength(table.rows.length);
+      expect(table.rows.every((row) => row.length === table.headers.length)).toBe(true);
+      expect(en[i].rows.every((row) => row.length === en[i].headers.length)).toBe(true);
     }
   });
 });

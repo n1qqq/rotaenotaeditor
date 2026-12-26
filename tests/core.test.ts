@@ -52,7 +52,7 @@ describe('exact beats and game format', () => {
   });
   it('imports aliases, variants and duplicate BPM while retaining unknown commands', () => {
     const c = parseChart(
-      'meta | b : 150 | 4\nm | bpm : 180 | 4\nn | d | L : 180 | 2.5\nn | s | l : 0 | 2.5\nn | r | blue : 3\nm | line : anything\nfuture : data',
+      'meta | b : 150 | 4\nm | bpm : 180 | 4\nn | d | L : 180 | 2.5\nn | s | l : 0 | 2.5\nn | r | blue : 3\nfuture : data',
     );
     expect(c.tempos).toEqual([
       { beat: '0', bpm: 120 },
@@ -62,7 +62,7 @@ describe('exact beats and game format', () => {
     expect(c.notes[0]).toMatchObject({ size: 'large', beat: '5/2' });
     expect(c.notes[1]).toMatchObject({ size: 'small' });
     expect(c.notes[2]).toMatchObject({ direction: 'ccw' });
-    expect(c.preserved).toHaveLength(2);
+    expect(c.preserved).toHaveLength(1);
     const roundtrip = parseChart(serializeChart(c));
     expect(roundtrip.notes.map(({ id, ...n }) => n)).toEqual(c.notes.map(({ id, ...n }) => n));
     expect(roundtrip.preserved).toEqual(c.preserved);
@@ -73,6 +73,7 @@ describe('exact beats and game format', () => {
       'n | tap : 0 | -1',
       'n | rotate : 0 | 1',
       'n | tap : NaN | 2',
+      'm | line : anything',
     ])
       expect(() => parseChart(text)).toThrow();
     expect(() =>

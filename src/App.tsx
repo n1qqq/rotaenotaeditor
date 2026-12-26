@@ -994,7 +994,9 @@ function Preview({
               {editor.chart.notes.filter((n) => editor.selected.includes(n.id)).length}
             </strong>{' '}
             {t('notes')} ·{' '}
-            {segments(editor.chart.lines).filter((s) => editor.selected.includes(s.id)).length}{' '}
+            <strong data-testid="selected-line-count">
+              {segments(editor.chart.lines).filter((s) => editor.selected.includes(s.id)).length}
+            </strong>{' '}
             {t('lineSegments')}
           </span>
           <span>
@@ -1002,10 +1004,12 @@ function Preview({
           </span>
         </div>
         <span className="spacer" />
-        <PlacementStatus editor={editor} at={placementBeat} t={t} />
-        <div className="cursor-position">
-          <span data-testid="cursor-time">{cursor.time}</span>
-          <span data-testid="cursor-beat">{cursor.beat}</span>
+        <div className="preview-readout">
+          <PlacementStatus editor={editor} at={placementBeat} t={t} />
+          <div className="cursor-position">
+            <span data-testid="cursor-time">{cursor.time}</span>
+            <span data-testid="cursor-beat">{cursor.beat}</span>
+          </div>
         </div>
       </div>
     </section>

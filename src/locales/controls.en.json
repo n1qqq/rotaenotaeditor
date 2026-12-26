@@ -144,7 +144,7 @@
       ],
       [
         "Same-beat Line nodes",
-        "Connect ordered nodes with straight chords. Stored functions and coefficients take effect when the segment spans beats."
+        "Connect ordered nodes with straight chords. Use Insert at same beat / Append at same beat in properties to add more nodes with distinct default angles. Stored functions and coefficients take effect if the segment later spans beats."
       ],
       [
         "Press and release `L` / `R`",

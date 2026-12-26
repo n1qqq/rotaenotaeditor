@@ -53,7 +53,7 @@ export function drawLines(
   );
   ctx.save();
   ctx.strokeStyle = '#d0fff7';
-  ctx.lineWidth = 0.015 * Math.max(width, height);
+  ctx.lineWidth = 0.003 * Math.max(width, height);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   for (const { start: a, end: b } of segments(paths)) {

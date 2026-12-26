@@ -277,7 +277,7 @@ main {
 }
 .preview-status {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 7px;
   color: #8da1b9;
   font-size: 11px;
@@ -295,6 +295,17 @@ main {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+.preview-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.preview-readout > .placement-status {
+  max-width: none;
+  white-space: nowrap;
 }
 .cursor-position {
   text-align: right;
@@ -403,9 +414,6 @@ main {
   color: var(--muted);
   font-size: 10px;
   overflow-wrap: anywhere;
-}
-.preview-status > .placement-status {
-  max-width: 145px;
 }
 .placement-controls {
   margin-top: 16px;
