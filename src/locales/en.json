@@ -134,7 +134,7 @@
   "helpDouble": "Double-click",
   "helpPaste": "Paste",
   "helpWheel": "Wheel",
-  "helpShortcuts": "1: None\n3–7: Note tools\n0: Delete\n2: Reserved for Line\nSpace: Play / pause\nCtrl+C: Copy\nCtrl+V: Paste\nCtrl+Z: Undo\nCtrl+Y: Redo\nEscape: Cancel gesture",
+  "helpShortcuts": "1: None\n3–7: Note tools\n0: Delete\n2: Reserved for Line\nDelete: Delete current selection\nSpace: Play / pause\nCtrl+C: Copy\nCtrl+V: Paste\nCtrl+Z: Undo\nCtrl+Y: Redo\nEscape: Cancel gesture",
   "helpSelectionBody": "Drag empty space to select. Drag an existing note to move its whole group. Ctrl+drag toggles groups; right-drag deletes enclosed groups on release.",
   "helpDoubleBody": "Double-click notes to edit. With None selected, double-click empty space to seek 10 ms before that beat.",
   "helpPasteBody": "Paste aligns the earliest copied beat to the pointer in the five-track editor, keeping note types, attributes and relative beat gaps.",

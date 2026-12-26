@@ -91,6 +91,7 @@
         "Toggle enclosed groups against the selection at gesture start; keep groups outside the box unchanged"
       ],
       ["Ctrl+C", "Copy every attribute of selected notes into an independent clipboard snapshot"],
+      ["Delete", "Delete every note in the current selection directly, without a deletion dialog; do nothing when the selection is empty"],
       [
         "Right-click a selected instance, or `0` left-click a selected instance",
         "Delete the entire selection at once, without a per-note deletion dialog"

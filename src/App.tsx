@@ -249,6 +249,18 @@ export default function App() {
       }
       if (
         route === 'mapping' &&
+        e.key === 'Delete' &&
+        !ctrl &&
+        !e.altKey &&
+        !e.shiftKey &&
+        editor.selected.length
+      ) {
+        e.preventDefault();
+        if (!e.repeat) editor.delete([...editor.selected]);
+        return;
+      }
+      if (
+        route === 'mapping' &&
         !ctrl &&
         !e.altKey &&
         ['0', '1', '3', '4', '5', '6', '7'].includes(k)

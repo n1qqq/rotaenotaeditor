@@ -134,7 +134,7 @@
   "helpDouble": "双击",
   "helpPaste": "粘贴",
   "helpWheel": "滚轮",
-  "helpShortcuts": "1：无\n3–7：音符工具\n0：删除\n2：为 Line 预留\n空格：播放／暂停\nCtrl+C：复制\nCtrl+V：粘贴\nCtrl+Z：撤销\nCtrl+Y：重做\nEscape：取消手势",
+  "helpShortcuts": "1：无\n3–7：音符工具\n0：删除\n2：为 Line 预留\nDelete：删除当前选区\n空格：播放／暂停\nCtrl+C：复制\nCtrl+V：粘贴\nCtrl+Z：撤销\nCtrl+Y：重做\nEscape：取消手势",
   "helpSelectionBody": "拖动空白处框选；拖动已有音符移动整组；Ctrl+拖动增减选；右键框选在松手时删除框内的完整组。",
   "helpDoubleBody": "双击音符编辑属性；“无”工具双击空白处，跳到该拍前 10 ms。",
   "helpPasteBody": "以鼠标在五轨内指向的拍数对齐最早的复制音符，保留类型、全部属性及相对拍数差。",
