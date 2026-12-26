@@ -2,9 +2,14 @@
   {
     "headers": ["Action", "Empty group", "One note", "Two or more notes"],
     "rows": [
-      ["Note tools `3–7`: left-click", "Add one", "Add one more", "Add one more"],
       [
-        "Note tools `3–7`: double-click",
+        "Line tool `2` or note tools `3–7`: left-click in a note lane",
+        "Add one note",
+        "Add one more note",
+        "Add one more note"
+      ],
+      [
+        "Tools `2–7`: double-click in a note lane",
         "Add exactly two",
         "Edit the original group; add nothing",
         "Edit every original note; add nothing"
@@ -34,19 +39,19 @@
   {
     "headers": [
       "Tool and buttons",
-      "Drag from a selected instance",
-      "Drag from an unselected group",
+      "Drag from a selected object",
+      "Drag from an unselected note group or Line segment",
       "Drag from empty track space"
     ],
     "rows": [
       [
-        "`1`, `2–7`: left button, no Ctrl",
+        "`1–7`: left button, no Ctrl",
         "Move the entire selection in time only",
-        "Select and move this whole group; leave the old selection behind",
+        "Select and move the hit note group or Line segment; move the whole Line path and leave the old selection behind",
         "Replace the selection with the new box"
       ],
       [
-        "`1`, `2–7`: Ctrl + left button",
+        "`1–7`: Ctrl + left button",
         "Toggle box selection; do not move",
         "Toggle box selection; do not move",
         "Toggle box selection"
@@ -63,32 +68,29 @@
         "Keep the selection; add or delete nothing. Use Ctrl to toggle note selection"
       ],
       [
-        "`3–7`: left-click a selected instance",
-        "Clear the selection, then add one note using the clicked lane"
+        "`2–7`: left-click a selected object",
+        "Clear the selection; create the configured number of Line paths in the Line lane, or add one note in a note lane"
       ],
       [
-        "Left-click an unselected group",
-        "Clear the selection, then apply the tool: `3–7` adds, `0` deletes, `1` selects the whole group"
+        "Left-click an unselected note group or Line segment",
+        "Clear the selection, then apply the tool: `2–7` creates the configured number of paths in the Line lane or one note in a note lane; `0` deletes, `1` selects the hit note group or Line segment"
       ],
       [
         "Right-click an unselected group",
         "Clear the selection, then delete a single note directly or open the deletion dialog for multiple notes"
       ],
       [
-        "`1`, `2–7`: Ctrl + left-click an unselected group",
-        "Add every note of this group to the selection"
+        "`1–7`: Ctrl + left-click an unselected note group or Line segment",
+        "Add the whole note group or hit Line segments to the selection"
       ],
       [
-        "`1`, `2–7`: Ctrl + left-click a selected group",
-        "Remove every note of this group from the selection"
+        "`1–7`: Ctrl + left-click a selected note group or Line segment",
+        "Remove the whole note group or hit Line segments from the selection"
       ],
+      ["`1–7`: Ctrl + left-click empty space without dragging", "Keep the selection; add nothing"],
       [
-        "`1`, `2–7`: Ctrl + left-click empty space without dragging",
-        "Keep the selection; add nothing"
-      ],
-      [
-        "`1`, `2–7`: Ctrl + left-drag",
-        "Toggle enclosed groups against the selection at gesture start; keep groups outside the box unchanged"
+        "`1–7`: Ctrl + left-drag",
+        "Toggle enclosed note groups and Line segments against the selection at gesture start; keep objects outside the box unchanged"
       ],
       [
         "Ctrl+C",
@@ -99,25 +101,25 @@
         "Delete selected notes and Line segments immediately, without a dialog. No selection means no action. Surviving Line segments split into valid paths."
       ],
       [
-        "Right-click a selected instance, or `0` left-click a selected instance",
-        "Delete the entire selection at once, without a per-note deletion dialog"
+        "Right-click a selected object, or `0` left-click a selected object",
+        "Delete all selected notes and Line segments at once, without a per-item deletion dialog"
       ],
       [
-        "`1`, `2–7`: double-click a selected note without dragging",
+        "`1–7`: double-click a selected note or Line segment without dragging",
         "Open properties for the entire selection"
       ],
       [
-        "`0`: double-click a selected note without dragging",
+        "`0`: double-click a selected note or Line segment without dragging",
         "Open the deletion dialog for the entire selection"
       ],
       [
-        "Any tool: double-click an unselected group or empty space without dragging",
-        "Clear the selection, then apply normal double-click rules: 0 opens deletion for the hit group or does nothing on empty space; 1 and 3–7 edit the hit group. On empty space, 1 seeks and 3–7 adds two notes"
+        "Any tool: double-click an unselected object or empty space without dragging",
+        "Clear the selection, then apply normal double-click rules: `0` opens deletion for the hit object or does nothing on empty space; `1–7` edits the hit object. On empty space, `1` seeks; `2–7` creates twice the configured path count in the Line lane or two notes in a note lane"
       ],
       ["Right-click empty space", "Do nothing; keep the selection"],
       [
         "Left-click empty track space without Ctrl",
-        "Clear the selection; 3–7 adds one note, 1 and 0 add nothing"
+        "Clear the selection; `2–7` creates the configured number of Line paths in the Line lane or one note in a note lane; `1` and `0` add nothing"
       ],
       ["Left-click empty space in the device preview", "Clear the selection"],
       ["Interact with right-side toolbar controls", "A normal click does not clear the selection"]

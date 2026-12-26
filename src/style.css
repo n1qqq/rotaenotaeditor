@@ -240,7 +240,7 @@ main {
   flex-direction: column;
   border-right: 1px solid var(--line);
   background: radial-gradient(ellipse at center, #1a2435, #101722 75%);
-  padding: 0 20px;
+  padding: 0 20px 21px;
 }
 .section-title {
   display: flex;
@@ -1092,7 +1092,7 @@ dialog::backdrop {
   }
   .preview-pane {
     width: 37%;
-    padding: 0 14px;
+    padding: 0 14px 21px;
   }
   .player {
     padding: 0 16px;
