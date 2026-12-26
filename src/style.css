@@ -321,7 +321,7 @@ main {
   height: 47px;
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: 60px repeat(5, minmax(0, 1fr)) 52px;
+  grid-template-columns: 60px repeat(6, minmax(0, 1fr)) 52px;
   align-items: center;
   text-align: center;
   border-bottom: 1px solid var(--line);
@@ -343,6 +343,73 @@ main {
   font-size: 8px;
   color: #5e718c;
   margin-top: 4px;
+}
+.line-thumbnail {
+  width: 64px;
+  height: 60px;
+  color: #c9fff5;
+  flex-shrink: 0;
+}
+.curve-picker {
+  min-width: 0;
+}
+.coefficient-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.coefficient-presets button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px;
+}
+.coefficient-presets .line-thumbnail {
+  width: 32px;
+  height: 30px;
+}
+.coefficient-presets button[aria-pressed='true'],
+.placement-controls button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #69e1d015;
+}
+.line-properties {
+  max-height: 55vh;
+  overflow: auto;
+  padding: 0 8px 8px 0;
+}
+.line-row {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.line-row > .line-thumbnail {
+  float: right;
+}
+.line-endpoints {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.line-row details {
+  padding: 10px 0;
+}
+.line-row summary {
+  cursor: pointer;
+}
+.line-properties .button-row {
+  flex-wrap: wrap;
+}
+.placement-status {
+  color: var(--muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.preview-status > .placement-status {
+  max-width: 145px;
+}
+.placement-controls {
+  margin-top: 16px;
+  font-size: 11px;
 }
 .timeline canvas {
   width: 100%;

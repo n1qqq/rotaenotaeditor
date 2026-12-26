@@ -1,4 +1,5 @@
 import { beat, compare, decimal, numeric, type Beat } from './beat';
+import { validCombination, validateLines, type LinePath, type LineNode } from './lines';
 export const kinds = ['tap', 'flick', 'slide', 'catch', 'rotate'] as const;
 export type Kind = (typeof kinds)[number];
 export type Note = { id: string; kind: Kind; beat: Beat; order: number } & (
@@ -15,6 +16,7 @@ export interface Chart {
   author: string;
   difficulty: string;
   notes: Note[];
+  lines: LinePath[];
   tempos: Tempo[];
   preserved: string[];
 }
@@ -23,6 +25,7 @@ export const emptyChart = (): Chart => ({
   author: '',
   difficulty: '',
   notes: [],
+  lines: [],
   tempos: [{ beat: '0', bpm: 120 }],
   preserved: [],
 });
@@ -70,6 +73,7 @@ const aliases: Record<string, Kind> = {
 };
 export function parseChart(text: string): Chart {
   const chart = emptyChart();
+  const lineRows = new Map<number, Map<number, { node: LineNode; line: number }>>();
   chart.tempos = [];
   text
     .replace(/^\uFEFF/, '')
@@ -80,6 +84,7 @@ export function parseChart(text: string): Chart {
       if (!line) return;
       const colon = line.indexOf(':');
       if (colon < 0) {
+        if (/^m\s*\|\s*line\b/.test(line)) throw new ChartError(i + 1, 'line parameters');
         chart.preserved.push(raw);
         return;
       }
@@ -92,7 +97,32 @@ export function parseChart(text: string): Chart {
         .split('|')
         .map((s) => s.trim());
       try {
-        if (['m', 'meta'].includes(cmd[0]) && ['b', 'bpm'].includes(cmd[1])) {
+        if (cmd[0] === 'm' && cmd[1] === 'line') {
+          if (
+            cmd.length !== 2 ||
+            args.length !== 6 ||
+            !/^\d+$/.test(args[0]) ||
+            !/^\d+$/.test(args[1]) ||
+            !Number.isSafeInteger(+args[0]) ||
+            !Number.isSafeInteger(+args[1]) ||
+            !/^[+]?\d+(?:\.\d+)?$/.test(args[2]) ||
+            !/^[+-]?\d+(?:\.\d+)?$/.test(args[3])
+          )
+            throw new Error('line parameters');
+          const nodes = lineRows.get(+args[0]) ?? new Map();
+          if (nodes.has(+args[1])) throw new Error('line duplicate');
+          nodes.set(+args[1], {
+            line: i + 1,
+            node: {
+              id: crypto.randomUUID(),
+              beat: beat(args[2]),
+              angle: +args[3],
+              curve: args[4] as LineNode['curve'],
+              coefficient: args[5] as LineNode['coefficient'],
+            },
+          });
+          lineRows.set(+args[0], nodes);
+        } else if (['m', 'meta'].includes(cmd[0]) && ['b', 'bpm'].includes(cmd[1])) {
           if (args.length !== 2 || !args[0] || !Number.isFinite(+args[0]) || +args[0] <= 0)
             throw new Error('bpm');
           const at = beat(args[1]);
@@ -152,6 +182,32 @@ export function parseChart(text: string): Chart {
       }
     });
   chart.tempos = normalizeTempos(chart.tempos);
+  for (const [, rows] of [...lineRows].sort((a, b) => a[0] - b[0])) {
+    const ordered = [...rows].sort((a, b) => a[0] - b[0]);
+    try {
+      if (ordered.some(([index], i) => index !== i)) throw new Error('line sequence');
+      ordered.forEach(([, row], i) => {
+        const n = row.node,
+          previous = ordered[i - 1]?.[1].node;
+        if (
+          !Number.isFinite(n.angle) ||
+          !Number.isFinite(numeric(n.beat)) ||
+          !validCombination(n.curve, n.coefficient) ||
+          (n.curve === 'end') !== (i === ordered.length - 1) ||
+          (previous &&
+            (compare(previous.beat, n.beat) > 0 ||
+              (compare(previous.beat, n.beat) === 0 && (n.angle - previous.angle) % 360 === 0)))
+        )
+          throw new ChartError(row.line, 'line node');
+      });
+      chart.lines.push(
+        ...validateLines([{ id: crypto.randomUUID(), nodes: ordered.map(([, row]) => row.node) }]),
+      );
+    } catch (error) {
+      if (error instanceof ChartError) throw error;
+      throw new ChartError(ordered[0][1].line, error instanceof Error ? error.message : 'line');
+    }
+  }
   return chart;
 }
 export function normalizeTempos(tempos: Tempo[]): Tempo[] {
@@ -161,6 +217,17 @@ export function normalizeTempos(tempos: Tempo[]): Tempo[] {
   return [...map.values()].sort((a, b) => compare(a.beat, b.beat));
 }
 export function serializeChart(chart: Chart): string {
+  const lines = validateLines(chart.lines).flatMap((path, p) =>
+    path.nodes.map((n, i) => {
+      if (
+        i &&
+        compare(path.nodes[i - 1].beat, n.beat) < 0 &&
+        compare(beat(decimal(path.nodes[i - 1].beat)), beat(decimal(n.beat))) >= 0
+      )
+        throw new Error('Line beats collapse on export; save .rota.json');
+      return `m | line : ${p} | ${i} | ${decimal(n.beat)} | ${decimal(beat(n.angle))} | ${n.curve} | ${n.coefficient}`;
+    }),
+  );
   const tempos = normalizeTempos(chart.tempos).map(
     (t) => `m | bpm : ${t.bpm} | ${decimal(t.beat)}`,
   );
@@ -172,13 +239,18 @@ export function serializeChart(chart: Chart): string {
         : `n | ${n.kind}${n.kind === 'slide' ? ` | ${n.size === 'large' ? 'big' : 'small'}` : ''} : ${n.angle} | ${decimal(n.beat)}`,
     );
   return (
-    [...tempos, '', ...notes, ...(chart.preserved.length ? ['', ...chart.preserved] : [])].join(
-      '\n',
-    ) + '\n'
+    [
+      ...tempos,
+      ...lines,
+      '',
+      ...notes,
+      ...(chart.preserved.length ? ['', ...chart.preserved] : []),
+    ].join('\n') + '\n'
   );
 }
-export function validateProject(value: unknown): Chart {
-  const c = value as Chart;
+export function validateProject(value: unknown, version = 2): Chart {
+  const c = structuredClone(value) as Chart;
+  if (version !== 1 && version !== 2) throw new Error('version');
   if (
     !c ||
     !Array.isArray(c.notes) ||
@@ -212,5 +284,6 @@ export function validateProject(value: unknown): Chart {
     if (!Number.isFinite(t.bpm) || t.bpm <= 0 || numeric(beat(t.beat)) < 0)
       throw new Error('tempo');
   c.tempos = normalizeTempos(c.tempos);
+  c.lines = validateLines(version === 1 ? [] : c.lines, ids);
   return c;
 }

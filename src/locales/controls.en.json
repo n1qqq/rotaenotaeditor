@@ -40,13 +40,13 @@
     ],
     "rows": [
       [
-        "`1`, `3–7`: left button, no Ctrl",
+        "`1`, `2–7`: left button, no Ctrl",
         "Move the entire selection in time only",
         "Select and move this whole group; leave the old selection behind",
         "Replace the selection with the new box"
       ],
       [
-        "`1`, `3–7`: Ctrl + left button",
+        "`1`, `2–7`: Ctrl + left button",
         "Toggle box selection; do not move",
         "Toggle box selection; do not move",
         "Toggle box selection"
@@ -75,29 +75,35 @@
         "Clear the selection, then delete a single note directly or open the deletion dialog for multiple notes"
       ],
       [
-        "`1`, `3–7`: Ctrl + left-click an unselected group",
+        "`1`, `2–7`: Ctrl + left-click an unselected group",
         "Add every note of this group to the selection"
       ],
       [
-        "`1`, `3–7`: Ctrl + left-click a selected group",
+        "`1`, `2–7`: Ctrl + left-click a selected group",
         "Remove every note of this group from the selection"
       ],
       [
-        "`1`, `3–7`: Ctrl + left-click empty space without dragging",
+        "`1`, `2–7`: Ctrl + left-click empty space without dragging",
         "Keep the selection; add nothing"
       ],
       [
-        "`1`, `3–7`: Ctrl + left-drag",
+        "`1`, `2–7`: Ctrl + left-drag",
         "Toggle enclosed groups against the selection at gesture start; keep groups outside the box unchanged"
       ],
-      ["Ctrl+C", "Copy every attribute of selected notes into an independent clipboard snapshot"],
-      ["Delete", "Delete every note in the current selection directly, without a deletion dialog; do nothing when the selection is empty"],
+      [
+        "Ctrl+C",
+        "Copy all selected note attributes; selected Line segments copy their complete paths."
+      ],
+      [
+        "Delete",
+        "Delete selected notes and Line segments immediately, without a dialog. No selection means no action. Surviving Line segments split into valid paths."
+      ],
       [
         "Right-click a selected instance, or `0` left-click a selected instance",
         "Delete the entire selection at once, without a per-note deletion dialog"
       ],
       [
-        "`1`, `3–7`: double-click a selected note without dragging",
+        "`1`, `2–7`: double-click a selected note without dragging",
         "Open properties for the entire selection"
       ],
       [
@@ -115,6 +121,51 @@
       ],
       ["Left-click empty space in the device preview", "Clear the selection"],
       ["Interact with right-side toolbar controls", "A normal click does not clear the selection"]
+    ]
+  },
+  {
+    "headers": ["Action", "Behaviour"],
+    "rows": [
+      [
+        "`2` + left-click in Line",
+        "Create independent paths with the chosen function, coefficient and count. Multiple paths can start on the same beat."
+      ],
+      [
+        "Left-drag in Line",
+        "Box-select from empty space; dragging a segment moves its entire path. Ctrl toggles selection. Right-drag deletes only intersected segments."
+      ],
+      [
+        "Line icon / count badge",
+        "Icons select all segments starting on that beat. Badges open a precise segment picker; same-path, same-beat stacks show node counts."
+      ],
+      [
+        "Double-click a Line segment",
+        "Edit functions, coefficients, endpoint beats and angles, or append, insert and split nodes. Batch functions affect checked segments only."
+      ],
+      [
+        "Same-beat Line nodes",
+        "Connect ordered nodes with straight chords. Stored functions and coefficients take effect when the segment spans beats."
+      ],
+      [
+        "Press and release `L` / `R`",
+        "Choose the left / right placement side. Use the main Line angle at the target beat, falling back to 180° / 0°. Existing notes stay unchanged."
+      ],
+      [
+        "`3–7` + hold `L` / `R` + left-drag",
+        "Paint the current note type along the beat grid across lanes. Existing same-type groups are skipped. Each stroke is one undo step."
+      ],
+      [
+        "Release or cancel painting",
+        "Release the initiating L/R key to stop placing; release the mouse to commit. Escape, focus loss or leaving Mapping rolls back."
+      ],
+      [
+        "Multiple main Lines",
+        "With fewer than three paths, infer sides from start angles. With three or more, assign main paths or use fallback angles. Left/right main and auxiliary assignments last for this session."
+      ],
+      [
+        "Inputs, dialogs and modifiers",
+        "Inputs, dialogs, composition and Ctrl/Alt/Meta combinations keep their keyboard behaviour. Delete never removes an unselected object under the pointer."
+      ]
     ]
   }
 ]

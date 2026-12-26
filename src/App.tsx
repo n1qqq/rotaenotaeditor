@@ -19,7 +19,9 @@ import {
   type Chart,
 } from './core/chart';
 import { noteAsset, noteColours } from './core/assets';
-import { Editor } from './core/editor';
+import { Editor, allIds } from './core/editor';
+import { placement, segments } from './core/lines';
+import { CurvePicker } from './components/LineControls';
 import { readPreferences, type Preferences } from './core/preferences';
 import { Timing, spawnTime } from './core/timing';
 import { Transport, formatTime } from './core/transport';
@@ -47,8 +49,11 @@ function initial() {
     const raw = localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed.version !== 1) throw new Error('version');
-      return { editor: new Editor(validateProject(parsed.chart)), notice: 'restored' as Message };
+      if (![1, 2].includes(parsed.version)) throw new Error('version');
+      return {
+        editor: new Editor(validateProject(parsed.chart, parsed.version)),
+        notice: 'restored' as Message,
+      };
     }
   } catch {
     return { editor: new Editor(), notice: 'restoreError' as Message };
@@ -106,7 +111,9 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(
       boot.notice ? translator(prefs.language)(boot.notice) : null,
     ),
-    [modal, setModal] = useState<{ mode: 'edit' | 'delete'; ids: string[] } | null>(null),
+    [modal, setModal] = useState<{ mode: 'edit' | 'delete' | 'select'; ids: string[] } | null>(
+      null,
+    ),
     [confirmNew, setConfirmNew] = useState(false),
     [background, setBackground] = useState<string>(),
     [audioName, setAudioName] = useState('');
@@ -115,6 +122,7 @@ export default function App() {
   const hover = useRef<Hover | null>(null),
     t = translator(prefs.language),
     chart = editor.chart;
+  const held = useRef(new Set<'L' | 'R'>());
   const clock = useMemo(() => new Timing(chart.tempos), [chart.tempos]);
   const notify = (key: Message) => setNotice(t(key));
   const fail = () => {
@@ -134,14 +142,16 @@ export default function App() {
     editor.flush();
     setTool(next);
   }
-  function openNotes(mode: 'edit' | 'delete', ids: string[]) {
+  function openNotes(mode: 'edit' | 'delete' | 'select', ids: string[]) {
     editor.flush();
+    held.current.clear();
+    editor.heldSide = null;
     if (ids.length) setModal({ mode, ids });
   }
   useEffect(() => {
     editor.onCommit = (c) => {
       try {
-        localStorage.setItem(storageKey, JSON.stringify({ version: 1, chart: c }));
+        localStorage.setItem(storageKey, JSON.stringify({ version: 2, chart: c }));
       } catch {
         setNotice(translator(prefs.language)('storageError'));
       }
@@ -164,6 +174,7 @@ export default function App() {
     const end = Math.max(
       0,
       ...chart.notes.map((n) => clock.seconds(numeric(n.beat)) + prefs.judgementOffset / 1000),
+      ...chart.lines.map((p) => clock.seconds(numeric(p.nodes.at(-1)!.beat))),
     );
     const duration = Math.max(
       10,
@@ -173,6 +184,9 @@ export default function App() {
     const min = Math.min(
       -0.01,
       ...chart.notes.map((n) => spawnTime(numeric(n.beat), clock, prefs.speed, prefs.distance)),
+      ...chart.lines.map((p) =>
+        spawnTime(numeric(p.nodes[0].beat), clock, prefs.speed, prefs.distance),
+      ),
       ...chart.notes.map((n) => clock.seconds(numeric(n.beat)) + prefs.judgementOffset / 1000),
       prefs.audioOffset / 1000,
     );
@@ -213,7 +227,6 @@ export default function App() {
     const key = (e: KeyboardEvent) => {
       if (
         e.isComposing ||
-        editor.gestureActive ||
         modal ||
         confirmNew ||
         (e.target instanceof HTMLElement &&
@@ -222,6 +235,19 @@ export default function App() {
         return;
       const ctrl = e.ctrlKey || e.metaKey,
         k = e.key.toLowerCase();
+      if (route === 'mapping' && !ctrl && !e.altKey && (k === 'l' || k === 'r')) {
+        e.preventDefault();
+        if (!e.repeat) {
+          const side = k.toUpperCase() as 'L' | 'R';
+          held.current.delete(side);
+          held.current.add(side);
+          editor.side = side;
+          editor.heldSide = side;
+          editor.emit();
+        }
+        return;
+      }
+      if (editor.gestureActive) return;
       if (e.code === 'Space') {
         e.preventDefault();
         if (!e.repeat) {
@@ -244,7 +270,7 @@ export default function App() {
           !editor.paste(hover.current.beat, prefs.merge)
         )
           fail();
-        if (k === 'a' && route === 'mapping') editor.select(editor.chart.notes.map((n) => n.id));
+        if (k === 'a' && route === 'mapping') editor.select(allIds(editor.chart));
         return;
       }
       if (
@@ -263,14 +289,34 @@ export default function App() {
         route === 'mapping' &&
         !ctrl &&
         !e.altKey &&
-        ['0', '1', '3', '4', '5', '6', '7'].includes(k)
+        ['0', '1', '2', '3', '4', '5', '6', '7'].includes(k)
       ) {
         e.preventDefault();
         chooseTool(Number(k) as Tool);
       }
     };
+    const release = (e: KeyboardEvent) => {
+      const side = e.key.toUpperCase() as 'L' | 'R';
+      if (held.current.delete(side)) {
+        editor.heldSide = [...held.current].at(-1) ?? null;
+        editor.emit();
+      }
+    };
+    const clear = () => {
+      held.current.clear();
+      editor.heldSide = null;
+      editor.emit();
+    };
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', clear);
+      held.current.clear();
+      editor.heldSide = null;
+    };
   }, [route, prefs.merge, prefs.language, modal, confirmNew]);
   async function importFile(file: File) {
     try {
@@ -279,8 +325,8 @@ export default function App() {
         file.name.toLowerCase().endsWith('.json') || text.trimStart().startsWith('{')
           ? JSON.parse(text)
           : null;
-      if (parsed && parsed.version !== 1) throw new Error('version');
-      const result = parsed ? validateProject(parsed.chart) : parseChart(text);
+      if (parsed && ![1, 2].includes(parsed.version)) throw new Error('version');
+      const result = parsed ? validateProject(parsed.chart, parsed.version) : parseChart(text);
       transport.pause();
       editor.replace(result);
       transport.seek(0);
@@ -304,13 +350,17 @@ export default function App() {
   function exportFile(project: boolean) {
     editor.flush();
     const name = chart.title.trim() || 'chart';
-    download(
-      name + (project ? '.rota.json' : '.txt'),
-      project
-        ? JSON.stringify({ version: 1, chart: editor.chart }, null, 2)
-        : serializeChart(editor.chart),
-      project ? 'application/json' : 'text/plain',
-    );
+    try {
+      download(
+        name + (project ? '.rota.json' : '.txt'),
+        project
+          ? JSON.stringify({ version: 2, chart: editor.chart }, null, 2)
+          : serializeChart(editor.chart),
+        project ? 'application/json' : 'text/plain',
+      );
+    } catch {
+      notify('lineExportError');
+    }
   }
   return (
     <div
@@ -384,6 +434,7 @@ export default function App() {
               prefs={prefs}
               background={background}
               t={t}
+              placementBeat={hover.current?.beat ?? '0'}
             />
             <div className="editing-space">
               <Timeline
@@ -403,6 +454,7 @@ export default function App() {
                 }
                 edit={(ids) => openNotes('edit', ids)}
                 remove={(ids) => openNotes('delete', ids)}
+                pick={(ids) => openNotes('select', ids)}
                 fail={fail}
                 t={t}
               />
@@ -430,7 +482,7 @@ export default function App() {
                   <div className="toolbar-content">
                     <h2>{t('toolbar')}</h2>
                     <div className="tool-list">
-                      {([1, 3, 4, 5, 6, 7, 0] as Tool[]).map((value) => (
+                      {([1, 2, 3, 4, 5, 6, 7, 0] as Tool[]).map((value) => (
                         <button
                           key={value}
                           className={tool === value ? 'chosen' : ''}
@@ -441,15 +493,66 @@ export default function App() {
                           {value >= 3 ? (
                             <img src={noteAsset({ kind: kinds[value - 3] })} alt="" />
                           ) : (
-                            <span className="tool-symbol">{value === 0 ? '×' : '↖'}</span>
+                            <span className="tool-symbol">
+                              {value === 0 ? '×' : value === 2 ? '∿' : '↖'}
+                            </span>
                           )}
                           <span style={{ color: value >= 3 ? noteColours[value - 3] : undefined }}>
-                            {t(value === 0 ? 'delete' : value === 1 ? 'none' : kinds[value - 3])}
+                            {value === 2
+                              ? 'Line'
+                              : t(value === 0 ? 'delete' : value === 1 ? 'none' : kinds[value - 3])}
                           </span>
                         </button>
                       ))}
                     </div>
-                    <small className="muted">{t('lineReserved')}</small>
+                    <div className="placement-controls">
+                      <span>{t('placementSide')}</span>
+                      <div className="button-row">
+                        {(['L', 'R'] as const).map((side) => (
+                          <button
+                            key={side}
+                            aria-pressed={editor.side === side}
+                            onClick={() => {
+                              editor.side = side;
+                              editor.emit();
+                            }}
+                          >
+                            {side}
+                          </button>
+                        ))}
+                      </div>
+                      <PlacementStatus editor={editor} at={hover.current?.beat ?? '0'} t={t} />
+                    </div>
+                    {tool === 2 && (
+                      <>
+                        <CurvePicker
+                          curve={editor.lineCurve}
+                          coefficient={editor.lineCoefficient}
+                          change={(curve, coefficient) => {
+                            editor.lineCurve = curve;
+                            editor.lineCoefficient = coefficient;
+                            editor.emit();
+                          }}
+                          t={t}
+                        />
+                        <label>
+                          {t('lineCount')}
+                          <input
+                            type="number"
+                            min="1"
+                            max="64"
+                            value={editor.lineCount}
+                            onChange={(e) => {
+                              editor.lineCount = Math.max(
+                                1,
+                                Math.min(64, Math.floor(Number(e.target.value) || 1)),
+                              );
+                              editor.emit();
+                            }}
+                          />
+                        </label>
+                      </>
+                    )}
                     <label>
                       {t('grid')}
                       <select value={division} onChange={(e) => setDivision(+e.target.value)}>
@@ -708,9 +811,7 @@ export default function App() {
                   {t('selected')} · {editor.selected.length}
                 </h2>
                 <div className="button-row">
-                  <button onClick={() => editor.select(chart.notes.map((n) => n.id))}>
-                    {t('selectAll')}
-                  </button>
+                  <button onClick={() => editor.select(allIds(chart))}>{t('selectAll')}</button>
                   <button disabled={!editor.selected.length} onClick={() => editor.copy()}>
                     {t('copy')}
                   </button>
@@ -737,12 +838,14 @@ export default function App() {
                     <br />
                     {t('helpShortcuts')}
                   </p>
-                  {(['Selection', 'Double', 'Paste', 'Wheel'] as const).map((key) => (
-                    <p key={key}>
-                      <strong>{t(`help${key}`)}：</strong>
-                      {t(`help${key}Body`)}
-                    </p>
-                  ))}
+                  {(['Selection', 'Double', 'Paste', 'Wheel', 'Brush', 'Line'] as const).map(
+                    (key) => (
+                      <p key={key}>
+                        <strong>{t(`help${key}`)}：</strong>
+                        {t(`help${key}Body`)}
+                      </p>
+                    ),
+                  )}
                 </div>
               </section>
             </div>
@@ -826,6 +929,22 @@ function FileButton({
     </>
   );
 }
+function PlacementStatus({ editor, at, t }: { editor: Editor; at: string; t: Translate }) {
+  const value = placement(
+    editor.chart.lines,
+    at,
+    editor.side,
+    editor.mainLines,
+    editor.auxiliaryLines,
+  );
+  const index = editor.chart.lines.findIndex((p) => p.id === value.path);
+  return (
+    <small className="placement-status">
+      {editor.side} · {Number(value.angle.toFixed(2))}° ·{' '}
+      {index >= 0 ? `Line ${index + 1}` : t(value.ambiguous ? 'lineAmbiguous' : 'lineFallback')}
+    </small>
+  );
+}
 function Preview({
   cursor,
   editor,
@@ -833,6 +952,7 @@ function Preview({
   prefs,
   background,
   t,
+  placementBeat,
 }: {
   cursor: { time: string; beat: string };
   editor: Editor;
@@ -840,6 +960,7 @@ function Preview({
   prefs: Preferences;
   background?: string;
   t: Translate;
+  placementBeat: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   useWheel(ref, transport, 0.002, editor);
@@ -868,13 +989,20 @@ function Preview({
       <div className="preview-status">
         <div className="preview-counts">
           <span>
-            {t('selected')} <strong data-testid="selected-count">{editor.selected.length}</strong>
+            {t('selected')}{' '}
+            <strong data-testid="selected-count">
+              {editor.chart.notes.filter((n) => editor.selected.includes(n.id)).length}
+            </strong>{' '}
+            {t('notes')} ·{' '}
+            {segments(editor.chart.lines).filter((s) => editor.selected.includes(s.id)).length}{' '}
+            {t('lineSegments')}
           </span>
           <span>
             {editor.chart.notes.length} {t('notes')}
           </span>
         </div>
         <span className="spacer" />
+        <PlacementStatus editor={editor} at={placementBeat} t={t} />
         <div className="cursor-position">
           <span data-testid="cursor-time">{cursor.time}</span>
           <span data-testid="cursor-beat">{cursor.beat}</span>

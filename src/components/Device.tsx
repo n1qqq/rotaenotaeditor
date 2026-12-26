@@ -7,6 +7,7 @@ import { noteOpacity, noteProjection, noteSizeScale } from '../core/projection';
 import { spawnTime, Timing, totals } from '../core/timing';
 import type { Transport } from '../core/transport';
 import type { Translate } from '../i18n';
+import { drawLines } from '../core/line-render';
 
 const layers = { rotate: 0, slide: 1, flick: 2, tap: 3, catch: 4 };
 export function Device({
@@ -145,6 +146,7 @@ export function Device({
       const time = transport.current(),
         currentBeat = timing.beat(time),
         radius = w * 0.476;
+      drawLines(ctx, chart.lines, timing, time, prefs, w, h);
       for (const n of ordered) {
         const hit = timing.seconds(numeric(n.beat)),
           start = spawnTime(numeric(n.beat), timing, prefs.speed, prefs.distance);

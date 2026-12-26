@@ -12,8 +12,8 @@ function Cell({ text }: { text: string }) {
 }
 export function ControlsPage({ language, t }: { language: string; t: Translate }) {
   const tables = language === 'zh-CN' ? zh : en;
-  const titles = ['mouseTable', 'dragTable', 'selectionTable'] as const,
-    intros = ['mouseIntro', 'dragIntro', 'selectionIntro'] as const;
+  const titles = ['mouseTable', 'dragTable', 'selectionTable', 'lineTable'] as const,
+    intros = ['mouseIntro', 'dragIntro', 'selectionIntro', 'lineIntro'] as const;
   return (
     <div className="page controls-page">
       <div className="page-heading">

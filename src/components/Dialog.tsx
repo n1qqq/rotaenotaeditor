@@ -3,6 +3,8 @@ import { noteAsset, simultaneousSpriteBeats } from '../core/assets';
 import type { Note } from '../core/chart';
 import type { Editor } from '../core/editor';
 import type { Translate } from '../i18n';
+import { validateLines } from '../core/lines';
+import { LineRows } from './LineControls';
 export function Dialog({
   title,
   close,
@@ -58,7 +60,7 @@ export function NoteDialog({
 }: {
   editor: Editor;
   ids: string[];
-  mode: 'edit' | 'delete';
+  mode: 'edit' | 'delete' | 'select';
   t: Translate;
   close: () => void;
 }) {
@@ -69,6 +71,9 @@ export function NoteDialog({
     ),
     [checked, setChecked] = useState(ids),
     [error, setError] = useState(false);
+  const [lines, setLines] = useState(() => structuredClone(editor.chart.lines));
+  const [main, setMain] = useState(() => ({ ...editor.mainLines }));
+  const [auxiliary, setAuxiliary] = useState(() => [...editor.auxiliaryLines]);
   function update(id: string, values: Partial<Note>) {
     setRows(rows.map((n) => (n.id === id ? ({ ...n, ...values } as Note) : n)));
   }
@@ -77,23 +82,40 @@ export function NoteDialog({
       setError(true);
       return;
     }
+    if (mode === 'select') {
+      editor.select(checked);
+      close();
+      return;
+    }
     if (mode === 'delete') editor.delete(checked);
-    else
+    else {
+      let validated;
+      try {
+        validated = validateLines(lines, new Set(editor.chart.notes.map((n) => n.id)));
+      } catch {
+        setError(true);
+        return;
+      }
       editor.commit({
         ...editor.chart,
+        lines: validated,
         notes: editor.chart.notes.map((n) => rows.find((row) => row.id === n.id) ?? n),
       });
+      editor.mainLines = main;
+      editor.auxiliaryLines = auxiliary.filter((id) => validated.some((p) => p.id === id));
+      editor.emit();
+    }
     close();
   }
   const edited = new Map(rows.map((n) => [n.id, n]));
   const pairedBeats = simultaneousSpriteBeats(editor.chart.notes.map((n) => edited.get(n.id) ?? n));
   return (
     <Dialog
-      title={t(mode === 'edit' ? 'properties' : 'deletePicker')}
+      title={t(mode === 'edit' ? 'properties' : mode === 'select' ? 'linePick' : 'deletePicker')}
       close={close}
       confirm={mode === 'edit' ? apply : undefined}
     >
-      <p className="muted">{t(mode === 'edit' ? 'selectionHint' : 'deleteHint')}</p>
+      <p className="muted">{t(mode === 'delete' ? 'deleteHint' : 'selectionHint')}</p>
       <div className="note-rows">
         {rows.map((n) => (
           <div className="note-row" key={n.id}>
@@ -164,11 +186,26 @@ export function NoteDialog({
           </div>
         ))}
       </div>
+      <LineRows
+        paths={lines}
+        setPaths={setLines}
+        ids={ids}
+        checked={checked}
+        setChecked={setChecked}
+        mode={mode}
+        main={main}
+        setMain={setMain}
+        auxiliary={auxiliary}
+        setAuxiliary={setAuxiliary}
+        newCurve={editor.lineCurve}
+        newCoefficient={editor.lineCoefficient}
+        t={t}
+      />
       {error && <p role="alert">{t('invalid')}</p>}
       <div className="dialog-actions">
         <button onClick={close}>{t('cancel')}</button>
         <button className={mode === 'delete' ? 'danger' : 'primary'} onClick={apply}>
-          {t(mode === 'delete' ? 'delete' : 'save')}
+          {t(mode === 'delete' ? 'delete' : mode === 'select' ? 'select' : 'save')}
         </button>
       </div>
     </Dialog>
