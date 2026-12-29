@@ -84,7 +84,8 @@ export function parseChart(text: string): Chart {
       if (!line) return;
       const colon = line.indexOf(':');
       if (colon < 0) {
-        if (/^m\s*\|\s*line\b/.test(line)) throw new ChartError(i + 1, 'line parameters');
+        if (/^(?:m|meta)\s*\|\s*(?:l|line)\b/.test(line))
+          throw new ChartError(i + 1, 'line parameters');
         chart.preserved.push(raw);
         return;
       }
@@ -97,7 +98,7 @@ export function parseChart(text: string): Chart {
         .split('|')
         .map((s) => s.trim());
       try {
-        if (cmd[0] === 'm' && cmd[1] === 'line') {
+        if (['m', 'meta'].includes(cmd[0]) && ['l', 'line'].includes(cmd[1])) {
           if (
             cmd.length !== 2 ||
             args.length !== 6 ||

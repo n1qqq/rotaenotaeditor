@@ -77,7 +77,7 @@ Tap 和 Slide 对**同一触点实际覆盖的区域**按时间先后阻挡。�
 
 设从出现到 timing 的归一化进度为 p，透视比例为 `1 / (1 + 3 × (1 - p))`，用于径向位置和音符大小，接近过程的速度自然加快。径向额外拉伸从 1 增至 timing 的 1.5 倍，切向不额外拉伸。Rotate 环用环形网格映射贴图，两侧均沿各自径向拉伸。Note size 作为音符尺寸倍率，不改变判定容差。
 
-绘制顺序先按 timing 降序：越晚的音符越在底层。同 timing 从底到顶为 Rotate、Slide、Flick、Tap、Catch；Line 的预留层更低，实际 Line 绘制仍未实现。同类型同 timing 用源 ID 保持稳定顺序。
+绘制顺序先按 timing 降序：越晚的音符越在底层。同 timing 从底到顶为 Rotate、Slide、Flick、Tap、Catch；Line 绘制在所有音符之下。同类型同 timing 用源 ID 保持稳定顺序。
 
 ## 计分与反馈
 
