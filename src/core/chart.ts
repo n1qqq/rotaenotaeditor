@@ -2,6 +2,21 @@ import { beat, compare, decimal, numeric, type Beat } from './beat';
 import { validCombination, validateLines, type LinePath, type LineNode } from './lines';
 export const kinds = ['tap', 'flick', 'slide', 'catch', 'rotate'] as const;
 export type Kind = (typeof kinds)[number];
+const kindCode = Object.freeze({
+  tap: 't',
+  flick: 'f',
+  slide: 's',
+  catch: 'c',
+  rotate: 'r',
+} as const satisfies Record<Kind, string>);
+const directionCode = Object.freeze({
+  cw: 'c',
+  ccw: 'cc',
+} as const);
+const sizeCode = Object.freeze({
+  small: 's',
+  large: 'b',
+} as const);
 export type Note = { id: string; kind: Kind; beat: Beat; order: number } & (
   | { kind: 'rotate'; direction: 'cw' | 'ccw' }
   | { kind: 'slide'; angle: number; size: 'small' | 'large' }
@@ -226,7 +241,7 @@ export function serializeChart(chart: Chart): string {
         compare(beat(decimal(path.nodes[i - 1].beat)), beat(decimal(n.beat))) >= 0
       )
         throw new Error('Line beats collapse on export; save .rota.json');
-      return `m | line : ${p} | ${i} | ${decimal(n.beat)} | ${decimal(beat(n.angle))} | ${n.curve} | ${n.coefficient}`;
+      return `m | l : ${p} | ${i} | ${decimal(n.beat)} | ${decimal(beat(n.angle))} | ${n.curve} | ${n.coefficient}`;
     }),
   );
   const tempos = normalizeTempos(chart.tempos).map(
@@ -236,8 +251,8 @@ export function serializeChart(chart: Chart): string {
     .sort((a, b) => compare(a.beat, b.beat) || a.order - b.order)
     .map((n) =>
       n.kind === 'rotate'
-        ? `n | rotate | ${n.direction} : ${decimal(n.beat)}`
-        : `n | ${n.kind}${n.kind === 'slide' ? ` | ${n.size === 'large' ? 'big' : 'small'}` : ''} : ${n.angle} | ${decimal(n.beat)}`,
+        ? `n | ${kindCode[n.kind]} | ${directionCode[n.direction]} : ${decimal(n.beat)}`
+        : `n | ${kindCode[n.kind]}${n.kind === 'slide' ? ` | ${sizeCode[n.size]}` : ''} : ${n.angle} | ${decimal(n.beat)}`,
     );
   return (
     [
