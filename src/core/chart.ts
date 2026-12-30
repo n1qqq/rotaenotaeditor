@@ -17,6 +17,33 @@ const sizeCode = Object.freeze({
   small: 's',
   large: 'b',
 } as const);
+const curveCode = Object.freeze({
+  linear: 'l',
+  power_in: 'pi',
+  power_out: 'po',
+  sine_in_out: 's',
+  arc_plus: 'ap',
+  arc_minus: 'am',
+  wave: 'w',
+  end: 'end',
+} as const satisfies Record<LineNode['curve'], string>);
+const curveAliases: Record<string, LineNode['curve']> = {
+  linear: 'linear',
+  l: 'linear',
+  power_in: 'power_in',
+  pi: 'power_in',
+  power_out: 'power_out',
+  po: 'power_out',
+  sine_in_out: 'sine_in_out',
+  s: 'sine_in_out',
+  arc_plus: 'arc_plus',
+  ap: 'arc_plus',
+  arc_minus: 'arc_minus',
+  am: 'arc_minus',
+  wave: 'wave',
+  w: 'wave',
+  end: 'end',
+};
 export type Note = { id: string; kind: Kind; beat: Beat; order: number } & (
   | { kind: 'rotate'; direction: 'cw' | 'ccw' }
   | { kind: 'slide'; angle: number; size: 'small' | 'large' }
@@ -133,7 +160,7 @@ export function parseChart(text: string): Chart {
               id: crypto.randomUUID(),
               beat: beat(args[2]),
               angle: +args[3],
-              curve: args[4] as LineNode['curve'],
+              curve: curveAliases[args[4]],
               coefficient: args[5] as LineNode['coefficient'],
             },
           });
@@ -241,7 +268,7 @@ export function serializeChart(chart: Chart): string {
         compare(beat(decimal(path.nodes[i - 1].beat)), beat(decimal(n.beat))) >= 0
       )
         throw new Error('Line beats collapse on export; save .rota.json');
-      return `m | l : ${p} | ${i} | ${decimal(n.beat)} | ${decimal(beat(n.angle))} | ${n.curve} | ${n.coefficient}`;
+      return `m | l : ${p} | ${i} | ${decimal(n.beat)} | ${decimal(beat(n.angle))} | ${curveCode[n.curve]} | ${n.coefficient}`;
     }),
   );
   const tempos = normalizeTempos(chart.tempos).map(
