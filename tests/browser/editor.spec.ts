@@ -161,6 +161,28 @@ test('an empty pointed lane opens the newly added note even when its tool lane a
   await page.keyboard.press('Control+z');
   expect((await chart(page)).notes.map((n: { id: string }) => n.id)).toEqual(['original']);
 });
+test('Line tool double-clicks empty Line and note lanes into one editable object', async ({
+  page,
+}) => {
+  await setup(page);
+  await page.keyboard.press('2');
+  await page.getByRole('button', { name: 'Mapping tools', exact: true }).hover();
+  await page.getByLabel('New path count').fill('3');
+  const line = await position(page, -1, 1);
+  await page.mouse.dblclick(line.x, line.y, { delay: 70 });
+  expect((await chart(page)).lines).toHaveLength(1);
+  await expect(page.getByRole('dialog').locator('.line-row')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.keyboard.press('Control+z');
+  expect((await chart(page)).lines).toHaveLength(0);
+
+  await page.keyboard.press('2');
+  const tap = await position(page, 0, 2);
+  await page.mouse.dblclick(tap.x, tap.y, { delay: 70 });
+  expect((await chart(page)).notes).toHaveLength(1);
+  expect((await chart(page)).notes[0]).toMatchObject({ kind: 'tap', beat: '2' });
+  await expect(page.getByRole('dialog').getByText('Tap', { exact: true })).toHaveCount(1);
+});
 test('direct drag never adds, copy retains lane, occupied paste is atomic', async ({ page }) => {
   await setup(page, [note('a', 'tap', '1', 0), note('b', 'tap', '3', 1)]);
   await page.keyboard.press('7');
@@ -295,7 +317,7 @@ test('optional absolute grid snapping preserves group spacing and clipboard rhyt
   await restored.close();
 });
 
-for (const tool of [1, 3, 0]) {
+for (const tool of [1, 2, 3, 0]) {
   test(`double-click targets selected notes or the hit group with tool ${tool}`, async ({
     page,
   }) => {
@@ -329,13 +351,15 @@ for (const tool of [1, 3, 0]) {
     await page.keyboard.press(String(tool));
     const empty = await position(page, 2, 4);
     await page.mouse.dblclick(empty.x, empty.y, { delay: 70 });
-    if (tool === 3) {
-      await expect(dialog.getByText('Tap', { exact: true })).toHaveCount(1);
+    if (tool === 2 || tool === 3) {
+      await expect(
+        dialog.getByText(tool === 2 ? 'Slide / Drag' : 'Tap', { exact: true }),
+      ).toHaveCount(1);
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     } else await expect(dialog).toHaveCount(0);
-    expect((await chart(page)).notes).toHaveLength(tool === 3 ? 4 : 3);
+    expect((await chart(page)).notes).toHaveLength(tool === 2 || tool === 3 ? 4 : 3);
     if (tool === 1) await expect(page.getByTestId('current-time')).toHaveText('00:01.990');
-    if (tool === 3) await page.keyboard.press('Control+z');
+    if (tool === 2 || tool === 3) await page.keyboard.press('Control+z');
     else await expect(page.getByTestId('selected-count')).toHaveText('0');
     expect((await chart(page)).notes).toHaveLength(3);
   });

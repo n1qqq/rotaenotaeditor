@@ -432,9 +432,8 @@ export function Timeline(props: Props) {
         } else if (g.tool === 1) pr.transport.seek(timing().seconds(numeric(g.at)) - 0.01);
         else if (g.tool !== 0) {
           if (g.tool === 2) {
-            pr.setTool(laneTools[g.lane]);
-            if (g.lane === 0) ed.addLine(g.at, 2 * ed.lineCount);
-            else ed.add(kinds[g.lane - 1], g.at, 2);
+            ed.addLine(g.at, 1);
+            pr.edit([ed.chart.lines.at(-1)!.nodes[0].id]);
           } else {
             ed.add(kinds[g.tool - 3], g.at);
             pr.edit([ed.chart.notes.at(-1)!.id]);
@@ -473,7 +472,7 @@ export function Timeline(props: Props) {
       pending = {
         time: performance.now(),
         point: g.start,
-        tool: g.tool,
+        tool: g.tool === 2 ? laneTools[g.lane] : g.tool,
         stage,
         timer: setTimeout(() => {
           if (ed.stageId === stage) {
