@@ -10,7 +10,7 @@
       ],
       [
         "Line tool `2` or note tools `3–7`: double-click",
-        "Add one note and open its properties",
+        "Add one object of the active tool type and open its properties",
         "Edit the original group; add nothing",
         "Edit every original note; add nothing"
       ],
@@ -114,7 +114,7 @@
       ],
       [
         "Any tool: double-click an unselected object or empty space without dragging",
-        "Clear the selection, then apply normal double-click rules: `0` opens deletion for the hit object or does nothing on empty space; `1–7` edits the hit object. On empty space, `1` seeks, `2` creates one Line path in the Line lane or one note in a note lane and opens its properties, and `3–7` adds one current-type note and opens its properties"
+        "Clear the selection, then apply normal double-click rules: `0` opens deletion for the hit object or does nothing on empty space; `1–7` edits the hit object. On empty space, `1` seeks, and `2–7` creates one object of the active tool type in any lane and opens its properties"
       ],
       ["Right-click empty space", "Do nothing; keep the selection"],
       [
