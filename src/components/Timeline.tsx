@@ -79,7 +79,6 @@ interface Gesture {
 interface Pending {
   time: number;
   point: Point;
-  sourceTool: Tool;
   tool: Tool;
   stage: number;
   timer: ReturnType<typeof setTimeout>;
@@ -207,8 +206,7 @@ export function Timeline(props: Props) {
         Math.hypot(p.x - pending.point.x, p.y - pending.point.y) < 8 &&
         !e.ctrlKey &&
         !e.metaKey;
-      const firstClick = double ? ed.snapshot() : null,
-        gestureTool = double ? pending!.sourceTool : pr.tool;
+      const firstClick = double ? ed.snapshot() : null;
       if (double) {
         clearTimeout(pending!.timer);
         pending = null;
@@ -223,7 +221,7 @@ export function Timeline(props: Props) {
         end: p,
         button: e.button,
         ctrl: e.ctrlKey || e.metaKey,
-        tool: gestureTool,
+        tool: pr.tool,
         base,
         hit: tg.hit,
         at: tg.at,
@@ -233,8 +231,7 @@ export function Timeline(props: Props) {
         stage,
         origin: origin(),
         invalid: false,
-        brushSide:
-          e.button === 0 && !e.ctrlKey && !e.metaKey && gestureTool >= 3 ? ed.heldSide : null,
+        brushSide: e.button === 0 && !e.ctrlKey && !e.metaKey && pr.tool >= 3 ? ed.heldSide : null,
         brush: false,
         stopped: false,
         painted: new Map(),
@@ -426,7 +423,6 @@ export function Timeline(props: Props) {
       }
       if (g.double) {
         ed.rollback();
-        if (g.tool === 2 && pr.tool !== 2) pr.setTool(2);
         const insideSelection = g.hit.some((n) => g.base.selected.includes(n.id));
         const ids = insideSelection ? g.base.selected : g.hit.map((n) => n.id);
         if (!insideSelection) ed.select([]);
@@ -461,11 +457,8 @@ export function Timeline(props: Props) {
         } else ed.select([]);
       } else {
         ed.select([]);
-        if (g.tool === 2) {
-          pr.setTool(laneTools[g.lane]);
-          if (g.lane === 0) ed.addLine(g.at, ed.lineCount, true);
-          else ed.add(kinds[g.lane - 1], g.at, 1, true);
-        } else ed.add(kinds[g.tool - 3], g.at, 1, true);
+        if (g.tool === 2) ed.addLine(g.at, ed.lineCount, true);
+        else ed.add(kinds[g.tool - 3], g.at, 1, true);
       }
       if (g.button === 2) {
         ed.flush();
@@ -476,8 +469,7 @@ export function Timeline(props: Props) {
       pending = {
         time: performance.now(),
         point: g.start,
-        sourceTool: g.tool,
-        tool: g.tool === 2 ? laneTools[g.lane] : g.tool,
+        tool: g.tool,
         stage,
         timer: setTimeout(() => {
           if (ed.stageId === stage) {

@@ -190,14 +190,15 @@ test('Line tool double-clicks empty space in every lane into one editable Line',
     expect((await chart(page)).lines).toHaveLength(0);
   }
   await clickAt(page, 0, 1);
-  expect((await chart(page)).notes[0]).toMatchObject({ kind: 'tap', beat: '1' });
-  expect((await chart(page)).lines).toHaveLength(0);
+  expect((await chart(page)).notes).toHaveLength(0);
+  expect((await chart(page)).lines).toHaveLength(3);
+  expect(
+    (await chart(page)).lines.map((line: { nodes: { beat: string }[] }) => line.nodes[0].beat),
+  ).toEqual(['1', '1', '1']);
   await page.getByRole('button', { name: 'Mapping tools', exact: true }).hover();
-  await expect(page.locator('.tool-list button').nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.tool-list button').nth(1)).toHaveAttribute('aria-pressed', 'true');
 });
-test('rapid Line tool double-click in a note lane survives the automatic tool change', async ({
-  page,
-}) => {
+test('rapid Line tool double-click in a note lane creates one editable path', async ({ page }) => {
   await setup(page);
   await page.keyboard.press('2');
   const tap = await position(page, 0, 2);
@@ -205,6 +206,49 @@ test('rapid Line tool double-click in a note lane survives the automatic tool ch
   expect((await chart(page)).notes).toHaveLength(0);
   expect((await chart(page)).lines).toHaveLength(1);
   await expect(page.getByRole('dialog').locator('.line-row')).toHaveCount(1);
+});
+test('Line tool single-click uses its own type over empty, single, stacked and selected notes', async ({
+  page,
+}) => {
+  await setup(page, [
+    note('one', 'tap', '1', 0),
+    note('stack-a', 'flick', '2', 1),
+    note('stack-b', 'flick', '2', 2),
+    note('selected', 'catch', '3', 3),
+  ]);
+  await clickAt(page, 3, 3);
+  await expect(page.getByTestId('selected-count')).toHaveText('1');
+  await page.keyboard.press('2');
+  await page.getByRole('button', { name: 'Mapping tools', exact: true }).hover();
+  await page.getByLabel('New path count').fill('2');
+  for (const [lane, beat] of [
+    [3, 3],
+    [1, 2],
+    [0, 1],
+    [4, 0],
+  ] as const) {
+    await clickAt(page, lane, beat);
+    await expect(page.getByTestId('selected-count')).toHaveText('0');
+    await page.getByRole('button', { name: 'Mapping tools', exact: true }).hover();
+    await expect(page.locator('.tool-list button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  }
+  const saved = await chart(page);
+  expect(saved.notes.map((n: { id: string }) => n.id)).toEqual([
+    'one',
+    'stack-a',
+    'stack-b',
+    'selected',
+  ]);
+  expect(saved.lines.map((line: { nodes: { beat: string }[] }) => line.nodes[0].beat)).toEqual([
+    '3',
+    '3',
+    '2',
+    '2',
+    '1',
+    '1',
+    '0',
+    '0',
+  ]);
 });
 test('direct drag never adds, copy retains lane, occupied paste is atomic', async ({ page }) => {
   await setup(page, [note('a', 'tap', '1', 0), note('b', 'tap', '3', 1)]);
