@@ -435,7 +435,10 @@ export function Timeline(props: Props) {
             pr.setTool(laneTools[g.lane]);
             if (g.lane === 0) ed.addLine(g.at, 2 * ed.lineCount);
             else ed.add(kinds[g.lane - 1], g.at, 2);
-          } else ed.add(kinds[g.tool - 3], g.at, 2);
+          } else {
+            ed.add(kinds[g.tool - 3], g.at);
+            pr.edit([ed.chart.notes.at(-1)!.id]);
+          }
         }
         return;
       }

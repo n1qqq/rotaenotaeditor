@@ -101,20 +101,65 @@ test('cross-lane note clicks use the active tool for empty, single, stacked and 
   expect((await chart(page)).notes.at(-1)).toMatchObject({ kind: 'tap', beat: '0' });
   expect((await chart(page)).lines).toHaveLength(0);
 });
-test('empty double-click adds two in one undo transaction; None seeks before hit', async ({
+test('empty double-click adds one note and opens its properties; None seeks before hit', async ({
   page,
 }) => {
   await setup(page);
   await page.keyboard.press('5');
   const p = await position(page, 1, 3);
   await page.mouse.dblclick(p.x, p.y, { delay: 70 });
-  expect((await chart(page)).notes).toHaveLength(2);
+  expect((await chart(page)).notes).toHaveLength(1);
   expect((await chart(page)).notes.every((n: { kind: string }) => n.kind === 'slide')).toBe(true);
+  await expect(page.getByRole('dialog').getByText('Slide / Drag', { exact: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.keyboard.press('Control+z');
   expect((await chart(page)).notes).toHaveLength(0);
   await page.keyboard.press('1');
   await page.mouse.dblclick(p.x, p.y, { delay: 70 });
   await expect(page.getByTestId('current-time')).toHaveText('00:01.490');
+});
+test('double-clicking a stacked group edits its original members without adding notes', async ({
+  page,
+}) => {
+  await setup(page, [note('a', 'flick', '2', 0), note('b', 'flick', '2', 1)]);
+  await page.keyboard.press('3');
+  const p = await position(page, 1, 2);
+  await page.mouse.dblclick(p.x, p.y, { delay: 70 });
+  await expect(page.getByRole('dialog').getByText('Flick', { exact: true })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect((await chart(page)).notes).toHaveLength(2);
+});
+for (const [tool, kind, label] of [
+  ['3', 'tap', 'Tap'],
+  ['4', 'flick', 'Flick'],
+  ['5', 'slide', 'Slide / Drag'],
+  ['6', 'catch', 'Catch'],
+  ['7', 'rotate', 'Rotate'],
+]) {
+  test(`tool ${tool} double-clicks an empty other lane into one editable ${kind}`, async ({
+    page,
+  }) => {
+    await setup(page);
+    await page.keyboard.press(tool);
+    const p = await position(page, tool === '3' ? 1 : 0, 2);
+    await page.mouse.dblclick(p.x, p.y, { delay: 70 });
+    expect((await chart(page)).notes).toHaveLength(1);
+    expect((await chart(page)).notes[0]).toMatchObject({ kind, beat: '2' });
+    await expect(page.getByRole('dialog').getByText(label, { exact: true })).toHaveCount(1);
+  });
+}
+test('an empty pointed lane opens the newly added note even when its tool lane already has a group', async ({
+  page,
+}) => {
+  await setup(page, [note('original', 'tap', '2', 0)]);
+  await page.keyboard.press('3');
+  const p = await position(page, 1, 2);
+  await page.mouse.dblclick(p.x, p.y, { delay: 70 });
+  expect((await chart(page)).notes).toHaveLength(2);
+  await expect(page.getByRole('dialog').getByText('Tap', { exact: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.keyboard.press('Control+z');
+  expect((await chart(page)).notes.map((n: { id: string }) => n.id)).toEqual(['original']);
 });
 test('direct drag never adds, copy retains lane, occupied paste is atomic', async ({ page }) => {
   await setup(page, [note('a', 'tap', '1', 0), note('b', 'tap', '3', 1)]);
@@ -284,8 +329,11 @@ for (const tool of [1, 3, 0]) {
     await page.keyboard.press(String(tool));
     const empty = await position(page, 2, 4);
     await page.mouse.dblclick(empty.x, empty.y, { delay: 70 });
-    await expect(dialog).toHaveCount(0);
-    expect((await chart(page)).notes).toHaveLength(tool === 3 ? 5 : 3);
+    if (tool === 3) {
+      await expect(dialog.getByText('Tap', { exact: true })).toHaveCount(1);
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    } else await expect(dialog).toHaveCount(0);
+    expect((await chart(page)).notes).toHaveLength(tool === 3 ? 4 : 3);
     if (tool === 1) await expect(page.getByTestId('current-time')).toHaveText('00:01.990');
     if (tool === 3) await page.keyboard.press('Control+z');
     else await expect(page.getByTestId('selected-count')).toHaveText('0');
