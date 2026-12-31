@@ -507,9 +507,10 @@ test('chart import/export, tempo editing and real WAV decode', async ({ page }) 
     name: 'crt.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from(
-      'm | bpm : 120 | 0\nn | t : 90 | 1.25\nn | s | L : 0 | 2\nm | line : untouched',
+      'm | bpm : 120 | 0\nn | t : 90 | 1.25\nn | s | L : 0 | 2\nfuture : untouched',
     ),
   });
+  await expect(page.getByText('Chart imported', { exact: true })).toBeVisible();
   expect((await chart(page)).notes).toHaveLength(2);
   const wave = Buffer.alloc(44 + 4410 * 2);
   wave.write('RIFF');
@@ -542,8 +543,8 @@ test('chart import/export, tempo editing and real WAV decode', async ({ page }) 
   await page.getByRole('button', { name: 'Export chart', exact: true }).click();
   const exported = await downloading;
   const text = await readFile((await exported.path())!, 'utf8');
-  expect(text).toContain('n | tap : 90 | 1.25');
-  expect(text).toContain('m | line : untouched');
+  expect(text).toContain('n | t : 90 | 1.25');
+  expect(text).toContain('future : untouched');
   expect(text).not.toMatch(/offset/i);
   await page.getByRole('button', { name: 'Simulation', exact: true }).click();
   await page.getByLabel('Playback position', { exact: true }).fill('5');
