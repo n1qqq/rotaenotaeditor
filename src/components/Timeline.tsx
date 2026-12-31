@@ -431,9 +431,11 @@ export function Timeline(props: Props) {
           else pr.edit(ids);
         } else if (g.tool === 1) pr.transport.seek(timing().seconds(numeric(g.at)) - 0.01);
         else if (g.tool !== 0) {
-          pr.setTool(laneTools[g.lane]);
-          if (g.lane === 0) ed.addLine(g.at, 2 * ed.lineCount);
-          else ed.add(kinds[g.lane - 1], g.at, 2);
+          if (g.tool === 2) {
+            pr.setTool(laneTools[g.lane]);
+            if (g.lane === 0) ed.addLine(g.at, 2 * ed.lineCount);
+            else ed.add(kinds[g.lane - 1], g.at, 2);
+          } else ed.add(kinds[g.tool - 3], g.at, 2);
         }
         return;
       }
@@ -453,9 +455,11 @@ export function Timeline(props: Props) {
         } else ed.select([]);
       } else {
         ed.select([]);
-        pr.setTool(laneTools[g.lane]);
-        if (g.lane === 0) ed.addLine(g.at, ed.lineCount, true);
-        else ed.add(kinds[g.lane - 1], g.at, 1, true);
+        if (g.tool === 2) {
+          pr.setTool(laneTools[g.lane]);
+          if (g.lane === 0) ed.addLine(g.at, ed.lineCount, true);
+          else ed.add(kinds[g.lane - 1], g.at, 1, true);
+        } else ed.add(kinds[g.tool - 3], g.at, 1, true);
       }
       if (g.button === 2) {
         ed.flush();
@@ -466,7 +470,7 @@ export function Timeline(props: Props) {
       pending = {
         time: performance.now(),
         point: g.start,
-        tool: g.tool >= 2 ? laneTools[g.lane] : g.tool,
+        tool: g.tool,
         stage,
         timer: setTimeout(() => {
           if (ed.stageId === stage) {

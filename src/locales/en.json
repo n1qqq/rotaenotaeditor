@@ -117,7 +117,7 @@
   "mouseTable": "Mouse actions",
   "dragTable": "Box selection and movement",
   "selectionTable": "Actions with an active selection",
-  "mouseIntro": "No active selection, no Ctrl and no dragging. The clicked lane determines whether a Line segment or note is added; the table below covers note lanes.",
+  "mouseIntro": "No active selection, no Ctrl and no dragging. Note tools 3–7 place their selected type at the pointed beat, even across lanes. Line tool 2 follows the clicked lane; the table below covers note lanes.",
   "dragIntro": "Notes are selected by group centres, with whole-group selection; Lines are selected by segment. Delete boxes remove only enclosed objects on release.",
   "selectionIntro": "Selection changes do not enter document history. Movement and paste retain beat gaps; occupied note targets reject the whole operation unless merging is enabled.",
   "applied": "Applied",

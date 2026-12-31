@@ -28,7 +28,7 @@ async function setup(page: Page, notes: unknown[] = []) {
 }
 async function position(page: Page, lane: number, beat: number) {
   const r = (await page.getByTestId('timeline').boundingBox())!;
-  return { x: r.x + 60 + ((lane + 0.5) * (r.width - 112)) / 5, y: r.y + r.height - 56 - beat * 84 };
+  return { x: r.x + 60 + ((lane + 1.5) * (r.width - 112)) / 6, y: r.y + r.height - 56 - beat * 84 };
 }
 async function clickAt(page: Page, lane: number, beat: number) {
   const p = await position(page, lane, beat);
@@ -45,7 +45,7 @@ const note = (id: string, kind: string, beat: string, order: number) => ({
   order,
   angle: 0,
 });
-test('add by clicked lane, double-click without extra notes, undo and persist', async ({
+test('add by selected note tool, double-click existing notes, undo and persist', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -53,11 +53,11 @@ test('add by clicked lane, double-click without extra notes, undo and persist', 
   await setup(page);
   await page.keyboard.press('3');
   await clickAt(page, 1, 2);
-  expect((await chart(page)).notes[0]).toMatchObject({ kind: 'flick', beat: '2' });
-  const p = await position(page, 1, 2);
+  expect((await chart(page)).notes[0]).toMatchObject({ kind: 'tap', beat: '2' });
+  const p = await position(page, 0, 2);
   await page.mouse.dblclick(p.x, p.y, { delay: 80 });
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('dialog').getByText('Flick', { exact: true })).toHaveCount(1);
+  await expect(page.getByRole('dialog').getByText('Tap', { exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   expect((await chart(page)).notes).toHaveLength(1);
   await page.keyboard.press('Control+z');
@@ -67,14 +67,49 @@ test('add by clicked lane, double-click without extra notes, undo and persist', 
   expect((await chart(page)).notes).toHaveLength(1);
   expect(errors).toEqual([]);
 });
+test('cross-lane note clicks use the active tool for empty, single, stacked and selected targets', async ({
+  page,
+}) => {
+  await setup(page, [
+    note('a', 'flick', '1', 0),
+    note('b', 'flick', '2', 1),
+    note('c', 'flick', '2', 2),
+    note('selected', 'tap', '3', 3),
+  ]);
+  await clickAt(page, 0, 3);
+  await expect(page.getByTestId('selected-count')).toHaveText('1');
+  await page.keyboard.press('3');
+  for (const beat of [1, 2, 0]) {
+    await clickAt(page, 1, beat);
+    expect((await chart(page)).notes.at(-1)).toMatchObject({ kind: 'tap', beat: String(beat) });
+    await expect(page.getByTestId('selected-count')).toHaveText('0');
+  }
+  expect(
+    (await chart(page)).notes.filter((n: { kind: string }) => n.kind === 'flick'),
+  ).toHaveLength(3);
+  await page.keyboard.press('1');
+  await clickAt(page, 0, 3);
+  await expect(page.getByTestId('selected-count')).toHaveText('1');
+  await page.keyboard.press('4');
+  await clickAt(page, 0, 3);
+  expect((await chart(page)).notes.at(-1)).toMatchObject({ kind: 'flick', beat: '3' });
+  await expect(page.getByTestId('selected-count')).toHaveText('0');
+  await clickAt(page, 2, 0);
+  expect((await chart(page)).notes.at(-1)).toMatchObject({ kind: 'flick', beat: '0' });
+  await page.keyboard.press('3');
+  await clickAt(page, -1, 0);
+  expect((await chart(page)).notes.at(-1)).toMatchObject({ kind: 'tap', beat: '0' });
+  expect((await chart(page)).lines).toHaveLength(0);
+});
 test('empty double-click adds two in one undo transaction; None seeks before hit', async ({
   page,
 }) => {
   await setup(page);
   await page.keyboard.press('5');
-  const p = await position(page, 2, 3);
+  const p = await position(page, 1, 3);
   await page.mouse.dblclick(p.x, p.y, { delay: 70 });
   expect((await chart(page)).notes).toHaveLength(2);
+  expect((await chart(page)).notes.every((n: { kind: string }) => n.kind === 'slide')).toBe(true);
   await page.keyboard.press('Control+z');
   expect((await chart(page)).notes).toHaveLength(0);
   await page.keyboard.press('1');
@@ -151,7 +186,7 @@ test('fine grid placement ignores nearby notes and cursor readout survives leavi
   await expect(page.getByTestId('cursor-beat')).toHaveText('36/48');
   await toggle.click();
   await clickAt(page, 1, 5 / 18);
-  expect((await chart(page)).notes.at(-1)).toMatchObject({ kind: 'flick', beat: '5/18' });
+  expect((await chart(page)).notes.at(-1)).toMatchObject({ kind: 'tap', beat: '5/18' });
   await expect(page.getByTestId('cursor-beat')).toHaveText('5/18');
   await page.getByTestId('device').hover();
   await expect(page.getByTestId('cursor-beat')).toHaveText('5/18');

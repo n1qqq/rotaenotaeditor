@@ -3,7 +3,7 @@
     "headers": ["Action", "Empty group", "One note", "Two or more notes"],
     "rows": [
       [
-        "Line tool `2` or note tools `3–7`: left-click in a note lane",
+        "Line tool `2` or note tools `3–7`: left-click (note tools use the selected type across lanes)",
         "Add one note",
         "Add one more note",
         "Add one more note"
@@ -69,11 +69,11 @@
       ],
       [
         "`2–7`: left-click a selected object",
-        "Clear the selection; create the configured number of Line paths in the Line lane, or add one note in a note lane"
+        "Clear the selection; tool `2` follows the clicked lane, while note tools `3–7` add their selected type at the pointed beat"
       ],
       [
         "Left-click an unselected note group or Line segment",
-        "Clear the selection, then apply the tool: `2–7` creates the configured number of paths in the Line lane or one note in a note lane; `0` deletes, `1` selects the hit note group or Line segment"
+        "Clear the selection, then apply the tool: `2` follows the clicked lane, `3–7` adds the selected note type at the pointed beat, `0` deletes, and `1` selects the hit object"
       ],
       [
         "Right-click an unselected group",
@@ -119,7 +119,7 @@
       ["Right-click empty space", "Do nothing; keep the selection"],
       [
         "Left-click empty track space without Ctrl",
-        "Clear the selection; `2–7` creates the configured number of Line paths in the Line lane or one note in a note lane; `1` and `0` add nothing"
+        "Clear the selection; `2` follows the clicked lane, `3–7` adds the selected note type at the pointed beat, and `1` and `0` add nothing"
       ],
       ["Left-click empty space in the device preview", "Clear the selection"],
       ["Interact with right-side toolbar controls", "A normal click does not clear the selection"]
